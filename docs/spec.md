@@ -12,7 +12,7 @@ Each concern says what this spec assumes for now. Any of them can be overruled b
 4. **Editing stage-change entries.** *Decided: follow intent.md.* Stage-change entries can be edited and deleted like any other timeline entry. Only their wording and their date and time can be edited: the from and to stages are fixed, because they describe a move that happened. Editing or deleting an entry never changes the deal's stage, probability or close date. The funnel doesn't depend on these entries (concern 3).
 5. **Won or Lost deals with no close date.** The close date is optional, but the revenue-won chart needs a date to put each won deal in a month. *Assumed:* moving a deal to Won or Lost sets the close date to today (as the intent says). After that, the deal form won't save a Won or Lost deal with an empty close date.
 6. **Won and Lost columns grow forever.** *Decided: 90 days approved.* On a six-column board, the Won and Lost columns pile up every deal ever closed. *Assumed:* those two columns show only deals closed in the last 90 days, with a link to the Deals table for older ones. The four open columns always show every deal.
-7. **Board width.** Six columns, plus the sidebar, don't fit comfortably on a 1366 px laptop screen. *Assumed:* columns are at least 232 px wide and the board scrolls sideways when it needs to. On screens up to 1440 px the sidebar collapses to icons on the Pipeline page only.
+7. **Board width.** Six full-width columns don't fit comfortably on a laptop screen. *Decided with design option B:* navigation runs across the top, so the board gets the full width. The four open columns share the space and are at least 210 px wide. Won and Lost are narrower columns (196 px) of compact cards. Everything fits from about 1400 px wide; below that, the board scrolls sideways.
 8. **"One command" still needs some setup first.** `npm run dev` only works once Node, Python, uv and the npm packages are installed. Playwright also needs Google Chrome. *Assumed:* `docs/STATUS.md` lists those prerequisites, plus a one-time `npm install`. After that, `npm run dev` starts everything and opens the browser on the dashboard.
 9. **Hand-set probability while changing stage.** The intent says a probability set by hand is kept until the stage changes. It doesn't say what happens when one form edit changes both. *Assumed:* if the stage and the probability change in the same save, the hand-set probability wins. If only the stage changes, the new stage's usual probability is used.
 10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. *Assumed:* today is the date on the computer the app runs on. That's fine while the backend and browser run on the same machine, but it needs revisiting once the app is deployed (Render, later).
@@ -66,7 +66,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 
 ### Screens and behavior
 
-**R13 Navigation**: a sidebar with Dashboard, Pipeline, Deals, Contacts and Organizations. The app opens on the Dashboard. Every record has its own URL, so a refresh or the browser's back button keeps you where you were.
+**R13 Navigation**: a bar across the top with Dashboard, Pipeline, Deals, Contacts and Organizations. The app opens on the Dashboard. Every record has its own URL, so a refresh or the browser's back button keeps you where you were.
 
 **R14 Tables** (Organizations, Contacts, Deals):
 - A search box that matches as you type, ignoring upper and lower case (the fields searched are listed per table in D6).
@@ -102,7 +102,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 - The funnel: value reaching each stage from New to Won (concern 3).
 - Open pipeline by stage: value and expected revenue for each open stage.
 - Follow-ups: overdue ones first (oldest first), then those coming up (soonest first), each with a Done checkbox and a link to its contact or deal.
-- Recent activity: the latest 10 timeline entries from across the app, stage changes included.
+- Recent activity: the latest 6 timeline entries from across the app, stage changes included.
 - Every figure is recalculated from the database each time the dashboard is opened, and again after any change made from the dashboard.
 
 **R20 Keeping data**: every change is saved to the SQLite database as soon as it's made. Nothing is kept only in the browser.
@@ -119,6 +119,8 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 Everything listed under "Not in the MVP" in intent.md: sign-in, user accounts or several users; dark mode; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data.
 
 ## Part 2: Design
+
+The chosen design is option B, "Command bar": see `docs/mockups/option-b.html` and its two screenshots. Options A and C stay in `docs/mockups/` for reference only. Where the mockup and this spec differ, this spec wins.
 
 ### D1 Architecture
 
@@ -242,7 +244,7 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 **Type**:
 - Instrument Sans for everything: page titles 28/36 semibold, panel titles 16/24 semibold, body 14/20 regular, small 12/16 medium.
-- Instrument Serif in exactly one place: the line under the dashboard greeting (D7), at 20 px italic.
+- Instrument Serif in exactly one place: the line under the dashboard's "Sales overview" title (D7), at 20 px italic.
 - JetBrains Mono with tabular figures for every number that is data: money, percentages, counts, dates in tables and cards, and KPI figures (32 px). The figures then line up in columns.
 
 **Shape and space**:
@@ -261,9 +263,9 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 ### D5 Layout
 
-- A sidebar 232 px wide, on the page background (not in a panel). It holds the wordmark "Accountable" in Instrument Sans semibold, then the five sections with Lucide icons. The active section is a Sea Green pill with Midnight text.
-- On the right, the content area: a page title and its main action button on one row, then white panels.
-- Designed for 1280 to 1920 px wide. Content is at most 1440 px wide, except the Pipeline board, which uses the full width (concern 7).
+- A top bar: a white rounded panel 20 px from the top of the page. On the left, the logo mark (a Midnight rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, a "New deal" button that works from any page.
+- Below it, the content area: a page title and the page's own actions on one row, then white panels.
+- Designed for 1280 to 1920 px wide, with 32 px page padding. Content is at most 1440 px wide, except the Pipeline board, which uses the full width (concern 7).
 - Add and edit forms open as centered dialogs, 560 px wide, with labels above fields and errors in Raspberry below them. Enter saves and Escape cancels. A save shows a short toast ("Deal saved").
 - Delete confirmations are small dialogs. The title is "Delete <name>?", the body lists what happens to linked records (R11) with counts, and there are two buttons: Cancel (the default) and a Raspberry "Delete" button.
   - Example: "Its 4 contacts and 3 deals will be kept, with no organization. This can't be undone."
@@ -285,29 +287,39 @@ The tables are built with TanStack Table, inside a white panel. Each has a searc
 
 ### D7 Dashboard
 
-The layout from top to bottom, in a 12-column grid:
+The layout from top to bottom, in a 12-column grid with 20 px gaps:
 
-1. **Greeting**: "Good morning" (or afternoon or evening), with a line under it in Instrument Serif: "Here's where sales stand on Thursday 3 December." Then a "New deal" button.
-2. **Four KPI tiles** (3 columns each): Open pipeline, Expected revenue, Revenue won (last 12 months), Win rate (last 12 months). Each tile shows a caption, a 32 px Mono figure and a small line comparing it with the 12 months before (for example "+18% on the previous 12 months"). The two pipeline tiles have no comparison line, because there's no history for the pipeline at a past date.
-3. **Revenue won** (8 columns): a Recharts line chart of revenue won per month, in Sea Green with a faint fill below it, a dot on each month, and a tooltip with the month, revenue and number of deals. **Deals won** (4 columns): a Recharts bar chart of deals won per month, with Marigold bars and the current month in Sea Green.
-4. **Sales funnel** (7 columns): horizontal bars from New to Won, each bar's length showing the value that reached that stage, in its stage color, labeled with value, deal count and the percentage carried on from the stage before. **Open pipeline by stage** (5 columns): for each open stage, a bar of total value with expected revenue as a darker part inside it, with Mono figures on the right.
-5. **Follow-ups** (6 columns): an Overdue group with a Raspberry count badge, then a Coming up group. Each row has a Done checkbox, a type icon, the description cut to one line, the contact or deal it's for (as a link) and the due date ("2 days overdue" in Raspberry, "Due tomorrow"). If there are none: "Nothing due this week." **Recent activity** (6 columns): the latest 10 timeline entries, each with icon, text, the record it's for and how long ago ("3 h ago").
+1. **Heading**: today's date in small capitals ("THURSDAY 3 DECEMBER"), the title "Sales overview", and a line under it in Instrument Serif that sums up the pipeline in words, worked out from the data: "Twenty open deals, four of them running late." If no deals are late, the second half is left out.
+2. **Left column (8 columns)**, two panels stacked:
+   - **Revenue won.** Across the top, three figures side by side: Revenue won (last 12 months), Deals won and Win rate. Each has a 30 px Mono figure and a line comparing it with the 12 months before, in Sea Green text ("+18% on the previous 12 months"). Below them, a Recharts line chart of revenue won per month, in Sea Green with a faint fill below it, a dot on each month, and a tooltip with the month, revenue and number of deals.
+   - **Open pipeline.** The title and "20 open deals by stage" on the left, and total value and expected revenue as two 24 px Mono figures on the right. Below them, one bar split into a segment for each open stage, its width showing that stage's value, labeled inside with the stage name and short value ("Qualified · $339k"), with 2 px gaps between segments. Below that, a table with one row for each open stage: Stage, Deals, Usual probability, Value, Expected revenue.
+3. **Right column (4 columns): Follow-ups**, as tall as the left column.
+   - An Overdue group, with a Raspberry count badge, showing the 4 most overdue. Each row is on a light Raspberry tint, with the due date in dark Raspberry ("9 days overdue").
+   - A Coming up group, with a neutral count badge, showing the next 4.
+   - Each row has a Done checkbox, the description, a type icon and a link to its contact or deal, and the due date ("Due today", "Due tomorrow", "Due Mon 7 Dec").
+   - A "View all 12 follow-ups" link at the bottom opens the full list in a dialog.
+   - If there are none: "Nothing due this week."
+4. **Bottom row**, three panels the same height:
+   - **Sales funnel (5 columns):** a vertical bar for each stage from New to Won, in its stage color, with its short value above it and its name and deal count below it. Each pair of bars is joined by a faint shaded shape, labeled with the percentage carried on to the next stage.
+   - **Deals won (3 columns):** a Recharts bar chart of deals won per month, with Sea Green bars.
+   - **Recent activity (4 columns):** the latest 6 timeline entries, each with an icon (Sea Green tint for stage changes), the text, then a link to its record and how long ago ("Compliance reporting suite · 2 h ago").
 
 All charts use the brand colors and fonts. Axis text is Instrument Sans 12 px in muted Midnight, with light grid lines and no chart outline. Tooltips are white rounded cards.
 
 ### D8 Pipeline board
 
-- The header shows open pipeline and expected revenue as two large Mono figures, then "Add deal".
-- Each column is a panel tinted with its stage color at 8%. The column header has a color dot, the stage name, the deal count and the column's figures (R18). Each column scrolls on its own, and the board scrolls sideways.
-- Cards are white, 12 px rounded and 12 px padded, showing:
-  - deal name (semibold, two lines at most)
-  - organization (muted)
-  - value in Mono
-  - a probability chip
-  - the close date, in Raspberry with a "Late" tag if the deal is late
+- Under the page title, a summary panel: open pipeline and expected revenue as two 24 px Mono figures, then the same bar split by open stage as on the dashboard, filling the rest of the row. The bar changes as soon as a card moves.
+- The board sits on the page background, with no panel behind the columns: four open columns sharing the width, then narrower Won and Lost columns (concern 7).
+- Each column starts with a white header panel: a stage color square, the stage name, the deal count in a small pill, then the column's value and, for open stages, "Exp." and its expected revenue (R18). Won and Lost say "Last 90 days" instead.
+- Open-stage cards are white, 12 px rounded, showing:
+  - deal name (semibold, two lines at most), with its short value on the right in Mono ("$74k")
+  - organization and main contact (muted, one line)
+  - a thin probability bar in the stage color, the probability, and the close date
+- A late card has a 2 px Raspberry ring, its close date in dark Raspberry, and a Raspberry "Late" tag. This ring is the one exception to "no outlines", because a late deal has to stand out (intent.md).
+- Won and Lost cards are compact: deal name, full value and close date.
+- Under the cards in each open column, a dashed "Add deal" button. Under Won and Lost, the "Older deals in the Deals table" link.
 - While dragging, the card lifts with a soft shadow and a placeholder gap shows where it will land. Drop targets cover the whole column height, so a card can be dropped below the last card or into an empty column.
 - Moves update the screen first and then save, through TanStack Query (R18). A failed save puts the card back and shows a toast: "Couldn't move the deal. Try again."
-- The Won and Lost columns have a footer link: "Older deals in the Deals table".
 
 ### D9 Record pages
 
