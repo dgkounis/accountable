@@ -15,7 +15,7 @@ Each concern says what this spec assumes for now. Any of them can be overruled b
 7. **Board width.** Six full-width columns don't fit comfortably on a laptop screen. *Decided with design option B:* navigation runs across the top, so the board gets the full width. The four open columns share the space and are at least 210 px wide. Won and Lost are narrower columns (196 px) of compact cards. Everything fits from about 1400 px wide; below that, the board scrolls sideways.
 8. **"One command" still needs some setup first.** `npm run dev` only works once Node, Python, uv and the npm packages are installed. Playwright also needs Google Chrome. *Assumed:* `docs/STATUS.md` lists those prerequisites, plus a one-time `npm install`. After that, `npm run dev` starts everything and opens the browser on the dashboard.
 9. **Hand-set probability while changing stage.** The intent says a probability set by hand is kept until the stage changes. It doesn't say what happens when one form edit changes both. *Assumed:* if the stage and the probability change in the same save, the hand-set probability wins. If only the stage changes, the new stage's usual probability is used.
-10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. *Assumed:* today is the date on the computer the app runs on. That's fine while the backend and browser run on the same machine, but it needs revisiting once the app is deployed (Render, later).
+10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. *Assumed:* today is the date on the computer the app runs on. That's fine while the backend and browser run on the same machine. Times are stored in UTC (D2), so nothing stored has to change when the app is deployed (Render, later), but "today" will then need to follow each user's time zone.
 
 ## Part 1: Requirements
 
@@ -109,7 +109,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 
 **R21 Commands** (npm scripts at the repo root):
 - `npm run dev` starts the backend and the frontend together and opens the dashboard in the browser.
-- `npm run seed` deletes the database and refills it with fresh sample data.
+- `npm run seed` empties every table and refills it with fresh sample data. It doesn't delete the database file, because Windows won't delete a file the running app has open. It brings the database up to date first if it's new.
 - `npm test` runs every test (backend, frontend and end to end) and fails if any test fails.
 
 **R22 Sample data**: see D10.
@@ -129,12 +129,13 @@ browser (React + Vite, port 5173)
    |  /api/*  (Vite dev proxy)
 FastAPI (uvicorn, port 8000)
    |  SQLAlchemy Core
-SQLite file  data/accountable.db  (git-ignored)
+SQLite file  data/accountable.db  (git-ignored; Postgres on Supabase later)
 ```
 
-- The database file's location comes from `ACCOUNTABLE_DB_PATH`, and defaults to `data/accountable.db`. The tests set it to a temporary file, so they never touch your data.
-- When the backend starts and the database is missing or empty, it creates the tables and loads the sample data.
-- SQLite runs with `PRAGMA foreign_keys = ON` on every connection, so the database itself enforces the delete rules in R11.
+- The database is set by a database URL in `ACCOUNTABLE_DATABASE_URL`, defaulting to `sqlite:///data/accountable.db`. The tests point it at a temporary file, so they never touch your data. Moving to Supabase later is a change to this setting.
+- The database schema is managed with Alembic migrations, in `backend/migrations/`, starting with one migration that creates every table. When the backend starts, it brings the database up to date (`alembic upgrade head`), then loads the sample data if the database is empty. Later schema changes are new migrations, so a salesperson's data survives every upgrade. Migrations use Alembic's table operations, with no raw SQL, and batch mode, which SQLite needs to change existing tables.
+- The engine is created once when the app starts, from the database URL. Each request gets its connection and transaction through FastAPI's standard dependency feature (`Depends`), which is also how tests swap in their own database. Route handlers are plain `def` functions, not `async def`, because SQLAlchemy Core is used synchronously.
+- For SQLite only, every connection runs `PRAGMA foreign_keys = ON`, so the database itself enforces the delete rules in R11. Postgres enforces foreign keys without this.
 - `npm run dev` uses `concurrently` to start `uv run uvicorn backend.app.main:app --reload` and `vite --open`.
 
 **Libraries** (popular, well-supported choices, as TECH_STACK.md asks):
@@ -152,7 +153,8 @@ SQLite file  data/accountable.db  (git-ignored)
 | Icons | Lucide |
 | Dates | date-fns |
 | Fonts | `@fontsource/instrument-sans`, `@fontsource/instrument-serif`, `@fontsource/jetbrains-mono` |
-| Backend | FastAPI, Pydantic v2, SQLAlchemy Core, uvicorn |
+| Backend | FastAPI, Pydantic v2, SQLAlchemy Core, Alembic, uvicorn |
+| API types for the frontend | `openapi-typescript`, generating TypeScript types from the backend's OpenAPI description |
 | Tests | pytest + httpx (backend), Vitest + Testing Library (frontend), Playwright Test with `channel: "chrome"` (end to end) |
 
 ### D2 Data model
@@ -162,7 +164,7 @@ organizations   id, name, website, industry, notes, created_at, updated_at
 contacts        id, name, email, phone, job_title, status,
                 organization_id -> organizations.id  ON DELETE SET NULL,
                 created_at, updated_at
-deals           id, name, stage, furthest_stage, value, probability, close_date, position,
+deals           id, name, stage, furthest_stage, value_cents, probability, close_date, position,
                 organization_id -> organizations.id  ON DELETE SET NULL,
                 contact_id      -> contacts.id       ON DELETE SET NULL,
                 created_at, updated_at
@@ -175,7 +177,10 @@ stage_changes   id, from_stage, to_stage, description, changed_at,
                 deal_id -> deals.id  ON DELETE CASCADE
 ```
 
-- `value` is a whole number of US dollars. `probability` is a whole number from 0 to 100. Dates are ISO `YYYY-MM-DD`. Timestamps are ISO 8601 in local time.
+- `value_cents` is the deal's value in US cents, as a whole number. The API and the screens use whole dollars (R3), and the backend converts on the way in and out. Storing cents now means invoices in the later ERP won't need existing data converted.
+- `probability` is a whole number from 0 to 100.
+- `close_date` and `follow_up_date` are `Date` columns (no time).
+- `occurred_at`, `changed_at`, `created_at` and `updated_at` are timezone-aware `DateTime` columns, always stored in UTC. SQLite has no time zone type, so a small SQLAlchemy column type in `db.py` stores UTC and marks values as UTC when reading them back. The API sends and receives ISO 8601 with a UTC offset. The browser shows times in local time, and converts a time typed into a form to UTC before sending it.
 - `stage`, `status` and `type` are text fields, checked against their allowed values.
 - `position` is a whole number, counted within a stage, starting at 0 for the top card. A move renumbers the cards in the columns it affects. That's simple and quick at this size (1,000 deals or fewer).
 - There are indexes on every foreign key, on `deals(stage, position)` and on `activities(follow_up_date, done)`.
@@ -213,6 +218,8 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 - The pipeline board reads `GET /api/deals` and groups the deals by stage in the browser. The Won and Lost columns are filtered to the last 90 days in the browser too.
 - Every timeline entry has the same shape: `{kind: "activity" | "stage_change", id, at, type?, description?, follow_up_date?, done?, from_stage?, to_stage?, contact: {id, name}?, deal: {id, name}?}`.
 - The business rules (R7 to R12) live in one backend module (`backend/app/rules.py`) with no web code in it, so pytest can test them directly.
+- Each router holds its own SQLAlchemy Core statements, including its delete-impact counts. The timelines, which three routers share, are built in `backend/app/timeline.py`. The dashboard's queries live in its router.
+- The frontend's API types are generated, not written by hand. `npm run api:types` saves the backend's OpenAPI description to `frontend/src/api/openapi.json`, then `openapi-typescript` turns it into `frontend/src/api/schema.d.ts`. A backend test fails if the saved description no longer matches the backend, so the types can't drift.
 
 ### D4 Brand system
 
@@ -357,11 +364,14 @@ The page has two columns.
 
 ```
 package.json            root scripts, workspaces: ["frontend"]
-pyproject.toml, uv.lock
-backend/app/            main.py, db.py (tables, engine), rules.py, seed.py,
-                        routers/ (organizations, contacts, deals, activities, dashboard, meta)
+pyproject.toml, uv.lock   includes pytest settings (pythonpath = ["."])
+alembic.ini
+backend/app/            main.py, config.py, clock.py, db.py (tables, engine, connection dependency),
+                        schemas.py, rules.py, timeline.py, seed.py,
+                        routers/ (organizations, contacts, deals, activities, stage_changes, dashboard, meta)
+backend/migrations/     Alembic env.py and versions/
 backend/tests/          pytest
-frontend/src/           main.tsx, routes/, components/, api/, styles/tokens.css, lib/format.ts
+frontend/src/           main.tsx, routes/, components/, api/ (generated openapi.json and schema.d.ts), styles/tokens.css, lib/format.ts
 e2e/                    Playwright tests and playwright.config.ts
 data/                   database file (git-ignored)
 ```
@@ -378,6 +388,7 @@ data/                   database file (git-ignored)
   - follow-ups counted as overdue and coming up, at the edges of the date ranges
   - funnel figures for a known set of deals
   - position renumbering after moves within a column and between columns
+  - migrations building an empty database, and the saved OpenAPI description matching the backend
 
   Each test uses a fresh temporary database.
 - **Frontend (Vitest)** tests:
