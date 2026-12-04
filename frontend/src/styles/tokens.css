@@ -1,0 +1,39 @@
+/* Brand tokens (spec D4). */
+:root {
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: rgba(7, 59, 76, 0.65);
+  --ink-faint: rgba(7, 59, 76, 0.1);
+  --ink-line: rgba(7, 59, 76, 0.08);
+
+  --sea-green: #06d6a0;
+  --sea-green-text: #03805f; /* 4.6:1 on white */
+  --marigold: #ffc145;
+  --marigold-text: #8c5e00; /* 5.3:1 on white */
+  --coral: #f78c6b;
+  --coral-text: #b04a2a; /* 5.2:1 on white */
+  --cerulean: #118ab2; /* 4.1:1 on white: used for links at 14px medium and as fills */
+  --cerulean-text: #0e7698; /* 5.2:1 on white */
+  --raspberry: #ef476f;
+  --raspberry-text: #c42a50; /* 5.4:1 on white */
+  --sea-mist: #cdd8db;
+  --lost: rgba(7, 59, 76, 0.35);
+
+  --stage-new: var(--sea-mist);
+  --stage-qualified: var(--cerulean);
+  --stage-proposal: var(--marigold);
+  --stage-negotiation: var(--coral);
+  --stage-won: var(--sea-green);
+  --stage-lost: var(--lost);
+
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 10px;
+  --gutter: 24px;
+  --page-pad: 32px;
+
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}

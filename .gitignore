@@ -77,3 +77,6 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Local database folder
+data/
