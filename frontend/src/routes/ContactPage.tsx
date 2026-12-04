@@ -45,7 +45,7 @@ export function ContactPage() {
         onEdit={() => setEditing("contact")}
         onDelete={() => setDeleting({ kind: "contacts", id: c.id, name: c.name })}
       />
-      <div className="grid">
+      <div className="grid record">
         <div className="span-5 col">
           <Panel title="Details">
             <Details

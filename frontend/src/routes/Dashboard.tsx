@@ -188,8 +188,8 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="grid">
-        <div className="span-8 col">
+      <div className="grid dashboard">
+        <div className="span-8 col dash-main">
           <Panel label="Revenue won">
             <div className="kpis">
               <Kpi label="Revenue won, last 12 months" figure={money(d.revenue_won)} change={revenueChange(d.revenue_won, d.revenue_won_previous)} testId="kpi-revenue" />
@@ -223,6 +223,7 @@ export function Dashboard() {
             ) : (
               <>
             <StageRibbon values={ribbon} />
+            <div className="table-scroll">
             <table className="stage-table">
               <thead>
                 <tr>
@@ -237,7 +238,9 @@ export function Dashboard() {
                 {d.pipeline.map((p) => (
                   <tr key={p.stage} data-stage={p.stage}>
                     <td>
-                      <StageDot stage={p.stage} /> {stageInfo(p.stage).label}
+                      <span className="stage-name">
+                        <StageDot stage={p.stage} /> {stageInfo(p.stage).label}
+                      </span>
                     </td>
                     <td className="num mono">{p.count}</td>
                     <td className="num mono">{p.usual_probability}%</td>
@@ -247,26 +250,27 @@ export function Dashboard() {
                 ))}
               </tbody>
             </table>
+            </div>
               </>
             )}
           </Panel>
         </div>
 
-        <div className="span-4 col">
+        <div className="span-4 col dash-follow-ups">
           <FollowUps data={d} />
         </div>
 
-        <Panel title="Sales funnel" subtitle="Value that reached each stage, and the share carried on" className="span-5">
+        <Panel title="Sales funnel" subtitle="Value that reached each stage, and the share carried on" className="span-5 dash-funnel">
           {d.funnel.every((step) => step.count === 0) ? (
             <Empty>No deals yet. The funnel fills in as deals move through the stages.</Empty>
           ) : (
             <Funnel steps={d.funnel} />
           )}
         </Panel>
-        <Panel title="Deals won" subtitle={`By month, ${years}`} className="span-3">
+        <Panel title="Deals won" subtitle={`By month, ${years}`} className="span-3 dash-won">
           <DealsWonBars months={d.months} />
         </Panel>
-        <Panel title="Recent activity" className="span-4">
+        <Panel title="Recent activity" className="span-4 dash-recent">
           {d.recent.length === 0 ? (
             <Empty>Nothing logged yet. Activities and stage changes will show here.</Empty>
           ) : (

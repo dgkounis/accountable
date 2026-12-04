@@ -9,7 +9,7 @@
     "dev": "concurrently --names api,web --prefix-colors cyan,green --kill-others-on-fail \"uv run uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm run dev -w frontend -- --open\"",
     "seed": "uv run python -m backend.app.seed",
     "load:many": "uv run python -m backend.app.load_many",
-    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test": "concurrently --max-processes 1 --success all --names backend,frontend,e2e --prefix-colors cyan,green,magenta \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",

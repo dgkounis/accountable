@@ -6,8 +6,8 @@ import { Measured, TipCard } from "./Measured";
 
 type Step = Dashboard["funnel"][number];
 
-const HEIGHT = 250;
-const TOP = 26; // room for the value above each bar
+const HEIGHT = 230;
+const TOP = 34; // room for the value above each bar
 const BOTTOM = 40; // room for the name and count below
 const PLOT = HEIGHT - TOP - BOTTOM;
 
@@ -33,13 +33,14 @@ export function Funnel({ steps }: { steps: Step[] }) {
   return (
     <Measured height={HEIGHT} label="Sales funnel">
       {(width) => {
-        const n = steps.length;
-        const gap = Math.max(28, width * 0.09);
-        const bar = (width - gap * (n - 1)) / n;
+        // Each stage gets an equal slot; its bar is half the slot, centered
+        const slot = width / steps.length;
+        const bar = slot * 0.5;
+        const gap = slot - bar;
         const base = TOP + PLOT;
         const geo = steps.map((s, i) => {
           const h = s.value > 0 ? Math.max(3, (s.value / max) * PLOT) : 0;
-          return { x: i * (bar + gap), y: base - h, h };
+          return { x: i * slot + gap / 2, y: base - h, h };
         });
         return (
           <div style={{ position: "relative" }}>

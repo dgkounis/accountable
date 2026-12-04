@@ -9,13 +9,16 @@ type Month = Dashboard["months"][number];
 
 /** Deals won per month, Sea Green bars (D7). */
 export function DealsWonBars({ months }: { months: Month[] }) {
+  // One step above the best month, a tick for every deal while that stays readable
+  const top = Math.max(0, ...months.map((m) => m.deals_won)) + 1;
+  const ticks = top <= 6 ? Array.from({ length: top + 1 }, (_, i) => i) : undefined;
   return (
     <Measured height={230} label="Deals won by month">
       {(width) => (
         <BarChart width={width} height={230} data={months} margin={{ top: 8, right: 4, bottom: 0, left: -20 }} barCategoryGap={4}>
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="month" tickFormatter={monthInitial} tick={AXIS} tickLine={false} axisLine={false} interval={0} />
-          <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={40} />
+          <YAxis domain={[0, top]} ticks={ticks} allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={40} />
           <Tooltip
             cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
             content={({ active, payload }) => {

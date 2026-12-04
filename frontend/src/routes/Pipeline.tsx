@@ -26,7 +26,7 @@ export function Pipeline() {
           <div className="label">Expected revenue</div>
           <div className="figure lg" data-testid="board-expected">{money(total.expected)}</div>
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="ribbon-slot" style={{ minWidth: 0 }}>
           <StageRibbon values={values} height={44} />
         </div>
       </section>

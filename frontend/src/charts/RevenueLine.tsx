@@ -4,24 +4,26 @@ import { money, moneyShort, plural } from "../lib/format";
 import { SEA_GREEN } from "../lib/stages";
 import { AXIS, GRID, Measured, TipCard } from "./Measured";
 import { monthLong, monthName } from "./months";
+import { niceMax, quarterTicks } from "./scale";
 
 type Month = Dashboard["months"][number];
 
 /** Revenue won per month for 12 months, in Sea Green with a faint fill (D7). */
 export function RevenueLine({ months }: { months: Month[] }) {
+  const top = niceMax(Math.max(1_000, ...months.map((m) => m.revenue_won)));
   return (
-    <Measured height={220} label="Revenue won by month">
+    <Measured height={240} label="Revenue won by month">
       {(width) => (
-        <AreaChart width={width} height={220} data={months} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <AreaChart width={width} height={240} data={months} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={SEA_GREEN} stopOpacity={0.16} />
-              <stop offset="100%" stopColor={SEA_GREEN} stopOpacity={0.02} />
+              <stop offset="0%" stopColor={SEA_GREEN} stopOpacity={0.22} />
+              <stop offset="100%" stopColor={SEA_GREEN} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID} />
           <XAxis dataKey="month" tickFormatter={monthName} tick={AXIS} tickLine={false} axisLine={false} interval={0} />
-          <YAxis domain={[0, (max: number) => Math.max(max, 1_000)]} tickFormatter={moneyShort} tick={AXIS} tickLine={false} axisLine={false} width={52} />
+          <YAxis domain={[0, top]} ticks={quarterTicks(top)} tickFormatter={moneyShort} tick={AXIS} tickLine={false} axisLine={false} width={52} />
           <Tooltip
             cursor={{ stroke: GRID, strokeWidth: 1 }}
             content={({ active, payload }) => {
@@ -35,7 +37,7 @@ export function RevenueLine({ months }: { months: Month[] }) {
             type="linear"
             dataKey="revenue_won"
             stroke={SEA_GREEN}
-            strokeWidth={2}
+            strokeWidth={2.5}
             fill="url(#revenue-fill)"
             dot={{ r: 4, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}
             activeDot={{ r: 6, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}

@@ -18,19 +18,43 @@ const namesIn = (page: Page, stage: string) => column(page, stage).locator("[dat
 const isMove = (url: string) => /\/api\/deals\/\d+\/move$/.test(url);
 
 /**
+ * The middle of `target` where the page lays it out, leaving out the shift dnd-kit gives cards
+ * while sorting: dnd-kit decides where a card lands from these places, not the shifted ones.
+ */
+const layoutMiddle = (target: Locator) =>
+  target.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const transform = getComputedStyle(el).transform;
+    const shift = transform === "none" ? new DOMMatrixReadOnly() : new DOMMatrixReadOnly(transform);
+    return { x: box.left + box.width / 2 - shift.e, y: box.top + box.height / 2 - shift.f };
+  });
+
+const nextFrame = (page: Page) =>
+  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
+/**
  * Drag with the mouse in small steps, as dnd-kit needs real pointer movement (risk 1).
  * The card is grabbed in its middle and dropped with the pointer on `target`'s middle.
+ * Holding a card near an edge of the window makes dnd-kit scroll the page, so the pointer
+ * follows the target until it stops moving before the drop.
  */
 async function drag(page: Page, source: Locator, target: Locator) {
   const from = (await source.boundingBox())!;
-  const to = (await target.boundingBox())!;
   const x = from.x + from.width / 2;
   const y = from.y + from.height / 2;
   await page.mouse.move(x, y);
   await page.mouse.down();
   await page.mouse.move(x + 8, y + 8, { steps: 4 });
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 25 });
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2 + 1, { steps: 2 });
+  let to = await layoutMiddle(target);
+  await page.mouse.move(to.x, to.y, { steps: 25 });
+  for (let tries = 0; tries < 20; tries++) {
+    await nextFrame(page);
+    const now = await layoutMiddle(target);
+    if (Math.abs(now.x - to.x) < 1 && Math.abs(now.y - to.y) < 1) break;
+    to = now;
+    await page.mouse.move(to.x, to.y, { steps: 2 });
+  }
+  await page.mouse.move(to.x, to.y + 1, { steps: 2 });
   await page.mouse.up();
 }
 

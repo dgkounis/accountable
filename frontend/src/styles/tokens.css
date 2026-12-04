@@ -31,7 +31,8 @@
   --radius-card: 12px;
   --radius-control: 10px;
   --gutter: 24px;
-  --page-pad: 32px;
+  /* 32 px from 1280 px wide, easing down to 16 px on narrow windows */
+  --page-pad: clamp(16px, calc(4vw - 19px), 32px);
 
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;

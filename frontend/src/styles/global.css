@@ -12,10 +12,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-body {
-  min-width: 1100px;
-}
-
 a {
   color: inherit;
   text-decoration: none;
@@ -65,7 +61,7 @@ button {
   white-space: nowrap;
 }
 
-/* Layout */
+/* Layout: every page fills the window's width, at any size */
 
 .app {
   padding: 20px var(--page-pad) var(--page-pad);
@@ -73,12 +69,7 @@ button {
 }
 
 .content {
-  max-width: 1440px;
-  margin: 0 auto;
-}
-
-.content.wide {
-  max-width: none;
+  min-width: 0;
 }
 
 /* Top bar (D5) */
@@ -90,12 +81,7 @@ button {
   display: flex;
   align-items: center;
   gap: 28px;
-  margin: 0 auto 28px;
-  max-width: 1440px;
-}
-
-.topbar.wide {
-  max-width: none;
+  margin: 0 0 28px;
 }
 
 .brand {
@@ -125,6 +111,7 @@ button {
 .tabs {
   display: flex;
   gap: 4px;
+  min-width: 0;
 }
 
 .tab {
@@ -227,6 +214,7 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 20px;
 }
@@ -298,6 +286,7 @@ h1 {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
 }
@@ -685,13 +674,14 @@ h1 {
 .table-tools {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 12px;
 }
 
 .search {
   position: relative;
-  width: 320px;
+  width: min(320px, 100%);
 }
 
 .search svg {
@@ -791,6 +781,8 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 12px;
   font-size: 13px;
   color: var(--ink-muted);
@@ -1049,16 +1041,24 @@ h1 {
 .board-summary {
   display: flex;
   align-items: center;
-  gap: 32px;
+  flex-wrap: wrap;
+  gap: 20px 32px;
   padding: 22px 24px;
 }
 
+/*
+ * Open columns at least 210 px, Won and Lost at least 196 px (concern 7). When the window is
+ * too narrow for that, the board scrolls sideways by itself and the page stays put. The small
+ * padding keeps focus rings inside the scrolling box.
+ */
 .board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 0.85fr));
+  grid-template-columns: repeat(4, minmax(210px, 1fr)) repeat(2, minmax(196px, 0.85fr));
   gap: 12px;
-  margin-top: 20px;
+  margin: 16px -4px 0;
+  padding: 4px;
   align-items: stretch;
+  overflow-x: auto;
 }
 
 .column {
@@ -1232,12 +1232,13 @@ h1 {
   justify-content: center;
   gap: 6px;
   height: 40px;
-  border: 1.5px dashed rgba(7, 59, 76, 0.2);
+  border: 2px dashed rgba(7, 59, 76, 0.2);
   border-radius: var(--radius-card);
   background: transparent;
   color: var(--ink-muted);
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -1249,7 +1250,7 @@ h1 {
 
 .older-link {
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--cerulean-text);
   font-weight: 500;
   text-decoration: none;
@@ -1283,6 +1284,7 @@ h1 {
 
 .pipeline-figures {
   display: flex;
+  flex-wrap: wrap;
   gap: 32px;
   text-align: right;
 }
@@ -1291,7 +1293,9 @@ h1 {
   width: 100%;
   border-collapse: collapse;
   margin-top: 18px;
-  font-size: 14px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
 }
 
 .stage-table th {
@@ -1304,7 +1308,7 @@ h1 {
 }
 
 .stage-table td {
-  padding: 9px 0;
+  padding: 8px 0;
   border-bottom: 1px solid var(--ink-line);
 }
 
@@ -1316,10 +1320,12 @@ h1 {
   text-align: right;
 }
 
-.stage-table td:first-child {
-  display: flex;
+.stage-table .stage-name {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
+  font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 .panel.follow-ups {
@@ -1341,23 +1347,23 @@ h1 {
 
 .follow-up-group ul {
   list-style: none;
-  margin: 0;
+  margin: 0 -12px;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .follow-up {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 11px 12px;
   border-radius: var(--radius-control);
 }
 
 .follow-up.overdue {
-  background: color-mix(in srgb, var(--raspberry) 10%, white);
+  background: color-mix(in srgb, var(--raspberry) 7%, white);
 }
 
 .follow-up .checkbox {
@@ -1388,7 +1394,7 @@ h1 {
 .recent-meta a {
   color: var(--cerulean-text);
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1493,4 +1499,113 @@ h1 {
   position: absolute;
   width: 160px;
   pointer-events: none;
+}
+
+/* Window sizes. Designed at 1280 to 1920 px; narrower windows rearrange rather than scroll. */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.board-summary > .ribbon-slot {
+  flex: 1 1 360px;
+}
+
+/* Dashboard: two columns below 1200 px, then one below 760 px */
+@media (max-width: 1199px) {
+  .grid.dashboard {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid.dashboard > * {
+    grid-column: auto;
+  }
+
+  .grid.dashboard > .dash-main {
+    grid-column: 1 / -1;
+  }
+
+  .dash-follow-ups { order: 1; }
+  .dash-recent { order: 2; }
+  .dash-funnel { order: 3; }
+  .dash-won { order: 4; }
+}
+
+/* Tables too wide for the window scroll sideways in their panel (headers stay sticky when wider) */
+@media (max-width: 1279px) {
+  .table-wrap {
+    overflow-x: auto;
+  }
+}
+
+/* Top bar: the section names give way to their icons; each link keeps its name for screen readers */
+@media (max-width: 1023px) {
+  .topbar {
+    gap: 16px;
+  }
+
+  .tab {
+    padding: 8px 12px;
+  }
+
+  .tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* Record pages: details above the timeline */
+  .grid.record > * {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 759px) {
+  .grid.dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .kpi,
+  .kpi:first-child {
+    padding: 12px 0;
+    border-left: 0;
+  }
+
+  .kpi + .kpi {
+    border-top: 1px solid var(--ink-line);
+  }
+
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .composer-row {
+    flex-wrap: wrap;
+  }
+
+  .topbar {
+    padding: 8px 10px 8px 12px;
+    gap: 8px;
+  }
+
+  .brand-name,
+  .btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .topbar .btn.primary {
+    padding: 9px 11px;
+  }
 }

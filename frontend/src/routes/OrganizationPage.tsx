@@ -41,7 +41,7 @@ export function OrganizationPage() {
         onEdit={() => setEditing("org")}
         onDelete={() => setDeleting({ kind: "organizations", id: o.id, name: o.name })}
       />
-      <div className="grid">
+      <div className="grid record">
         <div className="span-5 col">
           <Panel title="Details">
             <Details

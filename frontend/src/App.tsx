@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, useLocation } from "react-router";
+import { BrowserRouter, Route, Routes } from "react-router";
 import { Toaster } from "sonner";
 import { NewDealProvider } from "./components/NewDeal";
 import { TopBar } from "./components/TopBar";
@@ -25,11 +25,10 @@ export function createQueryClient() {
 const queryClient = createQueryClient();
 
 function Shell() {
-  const wide = useLocation().pathname === "/pipeline";
   return (
     <div className="app">
-      <TopBar wide={wide} />
-      <main className={`content${wide ? " wide" : ""}`}>
+      <TopBar />
+      <main className="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/pipeline" element={<Pipeline />} />

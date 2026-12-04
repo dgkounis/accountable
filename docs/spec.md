@@ -272,7 +272,7 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 - A top bar: a white rounded panel 20 px from the top of the page. On the left, the logo mark (a Midnight rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, a "New deal" button that works from any page.
 - Below it, the content area: a page title and the page's own actions on one row, then white panels.
-- Designed for 1280 to 1920 px wide, with 32 px page padding. Content is at most 1440 px wide, except the Pipeline board, which uses the full width (concern 7).
+- Designed for 1280 to 1920 px wide, with 32 px page padding (easing down to 16 px in narrow windows). Every page fills the window's width. Narrower windows rearrange instead of scrolling sideways: the dashboard goes to two columns below 1200 px and one below 760 px, record pages stack below 1024 px, the top bar shows only icons below 1024 px, and tables and the Pipeline board scroll sideways inside their own box (concern 7).
 - Add and edit forms open as centered dialogs, 560 px wide, with labels above fields and errors in Raspberry below them. Enter saves and Escape cancels. A save shows a short toast ("Deal saved").
 - Delete confirmations are small dialogs. The title is "Delete <name>?", the body lists what happens to linked records (R11) with counts, and there are two buttons: Cancel (the default) and a Raspberry "Delete" button.
   - Example: "Its 4 contacts and 3 deals will be kept, with no organization. This can't be undone."

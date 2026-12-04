@@ -141,6 +141,7 @@ export function DataTable<T extends { id: number }>({
           </button>
         </div>
       ) : (
+        <div className="table-wrap">
         <table className="data-table">
           <thead>
             {table.getHeaderGroups().map((group) => (
@@ -191,6 +192,7 @@ export function DataTable<T extends { id: number }>({
             ))}
           </tbody>
         </table>
+        </div>
       )}
       {total > 0 && (
         <div className="table-foot">

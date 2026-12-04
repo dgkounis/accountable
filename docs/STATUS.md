@@ -35,7 +35,7 @@ This starts the backend on port 8000 and the frontend on port 5173, and opens th
 npm test
 ```
 
-This runs the backend tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright in Chrome), and fails if any test fails. The end-to-end tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running.
+This runs the backend tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright in Chrome) one after another. It runs all three even when one fails, and fails if any test fails. The end-to-end tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running.
 
 To run one suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
 
@@ -65,7 +65,11 @@ This empties the database and loads fresh sample data, dated around today. It wo
 - **Phase 8, dashboard**: summary line, revenue won with its line chart, open pipeline, follow-ups with View all, sales funnel, deals won by month, recent activity.
 - **Phase 9, finish**: empty, loading and error states on every page; the 1,000-record script.
 
-Tests: 146 backend, 66 frontend unit and 32 end-to-end. `npm test` passes from a fresh copy of the repo, following only this file.
+Tests: 146 backend, 69 frontend unit and 43 end-to-end. `npm test` passes from a fresh copy of the repo, following only this file.
+
+- **Test runner**: `npm test` now runs every suite even if an earlier one fails, and still fails overall. Fixed the pipeline test "drop higher and lower within a column": holding a card near the bottom of the window makes the page scroll, so the test's drag now follows the target card before dropping.
+- **Design check against option B**: compared the dashboard and pipeline with the mockup screenshots in Chrome and fixed what differed: the Pipeline icon in the top bar, round steps on the revenue chart's axis, the deals-won axis, funnel bar widths, the stage table (monospace, unbroken row lines), follow-up spacing, link weight, and the Add deal and Older deals styles.
+- **Fits any window size**: every page fills the window's width, and narrower windows rearrange (dashboard to two columns, then one; icon-only top bar; tables and the board scroll inside their own box) instead of scrolling the page sideways. `e2e/layout.spec.ts` checks every page from 1920 down to 768 px and resizing a live page.
 
 ## Checks by hand
 
