@@ -48,7 +48,18 @@ git commit -m "Harness: reorganize the docs"
 
 ### Enforced standards: write your standards
 
-Write `docs/STANDARDS.md` yourself. Say how you want code written in this repo: what you like, what you won't accept and what good looks like to you. A short file in your own words is fine.
+Write `docs/STANDARDS.md` yourself. An example is pasted below. Say how you want code written in this repo: what you like, what you won't accept and what good looks like to you. A short file in your own words is fine.
+
+```
+Follow these coding guidelines:
+
+- Be thoughtful and careful about naming things so that code is expressive and easy to read
+- Don't comment out unused code; delete it
+- Favor short functions and methods with one purpose
+- Make code readable so that only very short comments are needed, and mostly comment the why
+- Clean abstractions with clear separation of concerns, but don't abstract before it's needed
+- Avoid brittle tests that are tied to implementation specifics
+```
 
 Then:
 
