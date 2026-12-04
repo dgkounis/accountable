@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in intent.md needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/intent.md` says what it is, `docs/spec.md` the requirements and design, and `docs/plan.md` how it was built and tested.
+The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` describes the whole product as it stands today. The MVP's own intent and plan are in `docs/changes/mvp/`.
 
 ## Before you start
 
@@ -70,6 +70,7 @@ Tests: 151 backend, 76 frontend unit and 43 end-to-end. `npm test` passes from a
 - **Test runner**: `npm test` now runs every suite even if an earlier one fails, and still fails overall. Fixed the pipeline test "drop higher and lower within a column": holding a card near the bottom of the window makes the page scroll, so the test's drag now follows the target card before dropping.
 - **Design check against option B**: compared the dashboard and pipeline with the mockup screenshots in Chrome and fixed what differed: the Pipeline icon in the top bar, round steps on the revenue chart's axis, the deals-won axis, funnel bar widths, the stage table (monospace, unbroken row lines), follow-up spacing, link weight, and the Add deal and Older deals styles.
 - **Fits any window size**: every page fills the window's width, and narrower windows rearrange (dashboard to two columns, then one; icon-only top bar; tables and the board scroll inside their own box) instead of scrolling the page sideways. `e2e/layout.spec.ts` checks every page from 1920 down to 768 px and resizing a live page.
+- **Docs reorganized for future changes**: the MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today (problem statement included) and is the authority; each change keeps its intent and plan in `docs/changes/<branch name>/`. `AGENTS.md` and `docs/REVIEW.md` updated to match. No code changed.
 
 ## Review findings (branch `mvp` against `main`, using `docs/REVIEW.md`)
 
@@ -85,12 +86,12 @@ Bugs:
 Security:
 
 - [x] The backend didn't check the `Host` header, so a page using DNS rebinding could read the local data on port 8000. *Fixed:* `TrustedHostMiddleware` allows only `localhost` and `127.0.0.1` by default; set `ACCOUNTABLE_ALLOWED_HOSTS` when deploying. Tests in `test_security.py`.
-- [x] The backend's test dependency was `httpx2`, not `httpx` as the plan says. *Fixed in the plan:* Starlette's test client now warns that `httpx` is deprecated and asks for `httpx2`, so `httpx2` stays and `docs/plan.md` now names it.
+- [x] The backend's test dependency was `httpx2`, not `httpx` as the plan says. *Fixed in the plan:* Starlette's test client now warns that `httpx` is deprecated and asks for `httpx2`, so `httpx2` stays and `docs/changes/mvp/plan.md` now names it.
 
 Matches spec and plan:
 
 - [x] This file said the MVP was done while the walkthrough by hand (success criterion 8) was still unticked. *Fixed:* the top of this file now says the walkthrough is still needed.
-- [x] A few files weren't in the plan: `backend/app/load_many.py`, `e2e/layout.spec.ts` and some helper components. *Fixed:* `docs/plan.md` now lists them, with `test_security.py`, `ActivityTimes.test.tsx`, `scale.test.ts` and `layout.spec.ts` in Proof.
+- [x] A few files weren't in the plan: `backend/app/load_many.py`, `e2e/layout.spec.ts` and some helper components. *Fixed:* `docs/changes/mvp/plan.md` now lists them, with `test_security.py`, `ActivityTimes.test.tsx`, `scale.test.ts` and `layout.spec.ts` in Proof.
 
 Nits:
 
@@ -119,7 +120,7 @@ Matches spec and plan:
 
 ## Checks by hand
 
-The walkthrough in `docs/plan.md` (Proof, "Checks by hand"). Ticked items were checked while building, as noted. The rest are for a person to do in Chrome.
+The walkthrough in `docs/changes/mvp/plan.md` (Proof, "Checks by hand"). Ticked items were checked while building, as noted. The rest are for a person to do in Chrome.
 
 - [x] `npm run dev` serves the app and its API, and `npm run seed` brings back the sample data (checked by running them; `reset.spec.ts` covers seeding too)
 - [x] Data survives a restart of `npm run dev` (checked on a scratch database; `test_persistence.py` covers it too)
