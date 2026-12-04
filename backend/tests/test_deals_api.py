@@ -126,18 +126,25 @@ def test_r7_concern9_probability_changed_in_same_save_wins(client):
     assert updated["probability"] == 70
 
 
-def test_r7_unchanged_probability_sent_with_stage_uses_usual(client):
-    deal = make_deal(client, stage="proposal")
-    updated = client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 40}).json()
-    assert updated["probability"] == 60
-
-
 def test_r7_hand_set_probability_kept_until_stage_changes(client):
     deal = make_deal(client, stage="proposal")
     kept = client.patch(f"/api/deals/{deal['id']}", json={"probability": 55, "name": "Renamed"}).json()
     assert kept["probability"] == 55
     moved = client.patch(f"/api/deals/{deal['id']}", json={"stage": "qualified"}).json()
     assert moved["probability"] == 20
+
+
+def test_concern_9_probability_sent_with_stage_change_is_kept_even_if_unchanged(client):
+    deal = make_deal(client, stage="proposal")
+    assert deal["probability"] == 40
+    moved = client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 40}).json()
+    assert moved["probability"] == 40
+
+
+def test_r7_close_date_sent_with_move_to_won_is_kept_even_if_unchanged(client):
+    deal = make_deal(client, stage="negotiation", close_date="2026-11-20")
+    won = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-11-20"}).json()
+    assert won["close_date"] == "2026-11-20"
 
 
 def test_r7_won_sets_close_date_to_today_and_back_to_open_keeps_it(client):

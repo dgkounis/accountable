@@ -167,6 +167,26 @@ Review this branch against main with docs/REVIEW.md. Report only, skip style.
 Ask your agent to fix the Important findings, then use your judgment to spot check the fixes.
 
 ```
+Please record these issues discovered in STATUS.md then fix them all, including the nits, then test again
+```
+
+Then execute again the above steps reviewing the branch until all issues are sorted.
+
+```
+/clear
+```
+
+```
+Review this branch against main with docs/REVIEW.md. Report only, skip style.
+```
+
+```
+Please record these issues discovered in STATUS.md then fix them all, including the nits, then test again
+```
+
+Then commit the changes
+
+```
 git add .
 git commit -m "Deploy: review fixes"
 ```

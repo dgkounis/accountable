@@ -217,9 +217,11 @@ def update_deal(deal_id: int, body: DealUpdate, conn: Conn) -> DealOut:
                 to_stage=new_stage,
                 furthest_stage=current.furthest_stage,
                 probability=data.get("probability", current.probability),
-                probability_set_by_hand="probability" in data and data["probability"] != current.probability,
+                # A probability or close date sent with the stage change was set by hand
+                # (concern 9). The deal form only sends them when they were typed.
+                probability_set_by_hand="probability" in data,
                 close_date=data.get("close_date", current.close_date),
-                close_date_set_by_hand="close_date" in data and data["close_date"] != current.close_date,
+                close_date_set_by_hand="close_date" in data,
                 index=0,  # a stage changed in the form goes to the top of its new column (R7)
             )
         )

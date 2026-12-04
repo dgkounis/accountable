@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useSaveActivity } from "../api/hooks";
@@ -27,12 +28,24 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
   const type = watch("type");
   const errors = formState.errors;
 
+  // Until the user changes the date and time, it means "now": the field keeps up with the
+  // clock while the page is open, and the time of saving is what gets sent (R4).
+  const whenTouched = useRef(false);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!whenTouched.current) setValue("occurred_at", toLocalInput(new Date()));
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [setValue]);
+  const whenField = register("occurred_at");
+
   const onSubmit = handleSubmit((values) =>
     save.mutate(
-      { body: { ...values, ...target } },
+      { body: { ...values, occurred_at: whenTouched.current ? values.occurred_at : new Date().toISOString(), ...target } },
       {
         onSuccess: () => {
           toast.success("Activity logged");
+          whenTouched.current = false;
           reset({ ...blank(), type: values.type });
         },
         onError: (error) => showSaveError(error, setError, ["type", "description", "occurred_at", "follow_up_date"]),
@@ -70,7 +83,16 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
         </Field>
         <div className="composer-row">
           <Field label="Date and time" htmlFor="composer-when" error={errors.occurred_at?.message}>
-            <input id="composer-when" className="input mono" type="datetime-local" {...register("occurred_at")} />
+            <input
+              id="composer-when"
+              className="input mono"
+              type="datetime-local"
+              {...whenField}
+              onChange={(e) => {
+                whenTouched.current = true;
+                void whenField.onChange(e);
+              }}
+            />
           </Field>
           <Field label="Follow up on" htmlFor="composer-follow-up" error={errors.follow_up_date?.message}>
             <input id="composer-follow-up" className="input mono" type="date" {...register("follow_up_date")} />

@@ -65,8 +65,12 @@ export function DataTable<T extends { id: number }>({
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const query = params.get("q") ?? "";
-  const sortId = params.get("sort") ?? defaultSort.id;
-  const desc = params.has("dir") ? params.get("dir") === "desc" : params.has("sort") ? false : defaultSort.desc;
+  // A sort from the URL is used only if it names a sortable column; anything else means the default.
+  const requestedSort = params.get("sort");
+  const sortable = (id: string) => columns.some((c) => c.id === id && c.enableSorting !== false);
+  const urlSort = requestedSort !== null && sortable(requestedSort);
+  const sortId = urlSort ? requestedSort : defaultSort.id;
+  const desc = !urlSort ? defaultSort.desc : params.get("dir") === "desc";
   const pageIndex = Math.max(0, Number(params.get("page") ?? "1") - 1 || 0);
 
   const update = (changes: Record<string, string | null>) =>

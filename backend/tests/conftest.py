@@ -12,6 +12,8 @@ from backend.app.main import create_app
 
 TODAY = date(2026, 12, 3)  # a Thursday
 NOW = datetime(2026, 12, 3, 15, 0, tzinfo=UTC)
+# The backend answers only to local host names (test_security.py), so test clients use one.
+LOCAL_URL = "http://localhost"
 
 
 @pytest.fixture(autouse=True)
@@ -46,14 +48,14 @@ def db_url(tmp_path, template_db) -> str:
 @pytest.fixture
 def client(db_url):
     """An API client on an empty, up-to-date database."""
-    with TestClient(create_app(db_url, load_sample_data=False)) as test_client:
+    with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as test_client:
         yield test_client
 
 
 @pytest.fixture
 def sample_client(db_url):
     """An API client on a database filled with the sample data at startup."""
-    with TestClient(create_app(db_url)) as test_client:
+    with TestClient(create_app(db_url), base_url=LOCAL_URL) as test_client:
         yield test_client
 
 

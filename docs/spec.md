@@ -14,7 +14,7 @@ Each concern says what this spec assumes for now. Any of them can be overruled b
 6. **Won and Lost columns grow forever.** *Decided: 90 days approved.* On a six-column board, the Won and Lost columns pile up every deal ever closed. *Assumed:* those two columns show only deals closed in the last 90 days, with a link to the Deals table for older ones. The four open columns always show every deal.
 7. **Board width.** Six full-width columns don't fit comfortably on a laptop screen. *Decided with design option B:* navigation runs across the top, so the board gets the full width. The four open columns share the space and are at least 210 px wide. Won and Lost are narrower columns (196 px) of compact cards. Everything fits from about 1400 px wide; below that, the board scrolls sideways.
 8. **"One command" still needs some setup first.** `npm run dev` only works once Node, Python, uv and the npm packages are installed. Playwright also needs Google Chrome. *Assumed:* `docs/STATUS.md` lists those prerequisites, plus a one-time `npm install`. After that, `npm run dev` starts everything and opens the browser on the dashboard.
-9. **Hand-set probability while changing stage.** The intent says a probability set by hand is kept until the stage changes. It doesn't say what happens when one form edit changes both. *Assumed:* if the stage and the probability change in the same save, the hand-set probability wins. If only the stage changes, the new stage's usual probability is used.
+9. **Hand-set probability while changing stage.** The intent says a probability set by hand is kept until the stage changes. It doesn't say what happens when one form edit changes both. *Assumed:* if the stage and the probability change in the same save, the hand-set probability wins. If only the stage changes, the new stage's usual probability is used. The close date works the same way: one typed in the same save as a move to Won or Lost is kept, instead of becoming today.
 10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. *Assumed:* today is the date on the computer the app runs on. That's fine while the backend and browser run on the same machine. Times are stored in UTC (D2), so nothing stored has to change when the app is deployed (Render, later), but "today" will then need to follow each user's time zone.
 
 ## Part 1: Requirements
@@ -42,7 +42,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 **R7 Changing stage** (on the board, in the deal form or anywhere else):
 - A stage-change entry such as "Moved from Proposal to Negotiation" is written (R5).
 - The probability becomes the new stage's usual probability, unless the same save also changed the probability by hand (concern 9).
-- On a move to Won or Lost, the close date becomes today. It can still be edited afterwards.
+- On a move to Won or Lost, the close date becomes today, unless the same save also set the close date by hand (concern 9). It can still be edited afterwards.
 - On a move from Won or Lost back to an open stage, the close date is left as it was and becomes the expected close date again.
 - A deal whose stage changes in the form, without being dragged, goes to the top of its new column.
 
@@ -204,7 +204,7 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 | `GET /api/contacts/{id}/delete-impact` | `{activities: n, deals: n}` |
 | `GET /api/contacts/{id}/timeline` | Contact timeline (R12) |
 | `GET /api/deals` | All deals, each with organization and contact names, `expected_revenue` and `is_late` |
-| `POST`, `GET`, `PATCH`, `DELETE /api/deals/{id}` | Same pattern. `POST` and `PATCH` apply R7 |
+| `POST`, `GET`, `PATCH`, `DELETE /api/deals/{id}` | Same pattern. `POST` and `PATCH` apply R7. A `probability` or `close_date` sent in the same request as a new `stage` counts as set by hand and is kept (concern 9), so the deal form sends them only when they were typed |
 | `GET /api/deals/{id}/delete-impact` | `{activities: n}` |
 | `GET /api/deals/{id}/timeline` | Deal timeline |
 | `POST /api/deals/{id}/move` | `{stage, index}`. Puts the deal at `index` in `stage`, applies R7 if the stage changed, and returns the deal |

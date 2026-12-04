@@ -15,10 +15,11 @@ export function StageChangeDialog({ entry, onClose }: { entry: TimelineEntry; on
     resolver: zodResolver(stageChangeSchema),
     defaultValues: { description: entry.description, changed_at: toLocalInput(entry.at) },
   });
-  const { register, handleSubmit, setError, formState } = form;
-  const onSubmit = handleSubmit((body) =>
+  const { register, handleSubmit, setError, getValues, formState } = form;
+  // The time is sent only if it was changed, so editing the wording keeps the exact time.
+  const onSubmit = handleSubmit(({ changed_at, ...rest }) =>
     save.mutate(
-      { id: entry.id, body },
+      { id: entry.id, body: getValues("changed_at") === toLocalInput(entry.at) ? rest : { ...rest, changed_at } },
       {
         onSuccess: () => {
           toast.success("Stage change saved");

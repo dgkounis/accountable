@@ -93,6 +93,12 @@ describe("DataTable (R14)", () => {
     expect(bodyNames()[0]).toBe("Company 35");
   });
 
+  it("falls back to the default sort when the URL names a column that doesn't exist", () => {
+    setup("/organizations?sort=bogus&dir=desc");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(bodyNames()[0]).toBe("Acme Logistics");
+  });
+
   it("opens the record when a row is clicked", async () => {
     setup();
     await userEvent.click(screen.getByText("Acme Logistics"));

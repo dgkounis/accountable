@@ -11,7 +11,7 @@ from sqlalchemy import func, insert, select
 from backend.app import seed
 from backend.app.db import create_db_engine, deals, organizations
 from backend.app.main import create_app
-from backend.tests.conftest import NOW
+from backend.tests.conftest import LOCAL_URL, NOW
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,7 +26,7 @@ def count(db_url, table):
 
 
 def test_r22_startup_loads_sample_data_into_an_empty_database(db_url):
-    with TestClient(create_app(db_url)):
+    with TestClient(create_app(db_url), base_url=LOCAL_URL):
         pass
     assert count(db_url, organizations) == len(seed.ORGANIZATIONS)
 
@@ -36,7 +36,7 @@ def test_r22_startup_leaves_a_database_with_data_alone(db_url):
     with eng.begin() as conn:
         conn.execute(insert(organizations).values(name="Only one", created_at=NOW, updated_at=NOW))
     eng.dispose()
-    with TestClient(create_app(db_url)):
+    with TestClient(create_app(db_url), base_url=LOCAL_URL):
         pass
     assert count(db_url, organizations) == 1
     assert count(db_url, deals) == 0
@@ -76,7 +76,7 @@ def test_r21_seed_command_works_on_a_new_database(tmp_path):
 
 
 def test_r20_data_written_by_one_app_is_read_back_by_a_new_app(db_url):
-    with TestClient(create_app(db_url, load_sample_data=False)) as first:
+    with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as first:
         org = first.post("/api/organizations", json={"name": "Acme Logistics"}).json()
         deal = first.post(
             "/api/deals", json={"name": "Big one", "stage": "proposal", "value": 123_456, "organization_id": org["id"]}
@@ -85,7 +85,7 @@ def test_r20_data_written_by_one_app_is_read_back_by_a_new_app(db_url):
             "/api/activities",
             json={"type": "call", "description": "Call", "deal_id": deal["id"], "occurred_at": "2026-12-01T09:30:00-08:00"},
         ).json()
-    with TestClient(create_app(db_url, load_sample_data=False)) as second:
+    with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as second:
         read_deal = second.get(f"/api/deals/{deal['id']}").json()
         assert read_deal["value"] == 123_456
         assert read_deal["organization_name"] == "Acme Logistics"
@@ -96,7 +96,7 @@ def test_r20_data_written_by_one_app_is_read_back_by_a_new_app(db_url):
 
 
 def test_d2_money_stored_as_cents(db_url):
-    with TestClient(create_app(db_url, load_sample_data=False)) as client:
+    with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as client:
         client.post("/api/deals", json={"name": "Cents", "stage": "new", "value": 48_000})
     eng = create_db_engine(db_url)
     with eng.connect() as conn:
@@ -128,7 +128,7 @@ def test_r14_listing_1000_deals_stays_quick(db_url):
             ],
         )
     eng.dispose()
-    with TestClient(create_app(db_url, load_sample_data=False)) as client:
+    with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as client:
         client.get("/api/deals")  # warm up
         start = time.perf_counter()
         response = client.get("/api/deals")

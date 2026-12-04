@@ -17,9 +17,9 @@ This plan builds what `docs/spec.md` describes, to meet the success criteria in 
 
 | File | Purpose |
 |---|---|
-| `package.json` | npm workspace (`frontend`), the scripts `dev`, `test` and `seed`, plus `api:types` for regenerating the frontend's API types, and dev dependencies `concurrently` and `@playwright/test` |
+| `package.json` | npm workspace (`frontend`), the scripts `dev`, `test` (with `test:backend`, `test:frontend` and `test:e2e`) and `seed`, plus `api:types` for regenerating the frontend's API types and `load:many` for the 1,000-record check (risk 8), and dev dependencies `concurrently` and `@playwright/test` |
 | `package-lock.json` | Locked npm versions |
-| `pyproject.toml`, `uv.lock` | Python 3.12 project: FastAPI, uvicorn, SQLAlchemy, Alembic, Pydantic; dev: pytest, httpx. Pytest settings with `pythonpath = ["."]`, so tests can import `backend.app` |
+| `pyproject.toml`, `uv.lock` | Python 3.12 project: FastAPI, uvicorn, SQLAlchemy, Alembic, Pydantic; dev: pytest, httpx2 (the HTTP client FastAPI's test client now asks for, in place of httpx). Pytest settings with `pythonpath = ["."]`, so tests can import `backend.app` |
 | `alembic.ini` | Alembic settings, pointing at `backend/migrations/`. The database URL comes from the app's config, not this file |
 
 ### Backend (`backend/`)
@@ -28,7 +28,7 @@ This plan builds what `docs/spec.md` describes, to meet the success criteria in 
 |---|---|
 | `backend/__init__.py`, `backend/app/__init__.py` | Package markers |
 | `backend/app/main.py` | FastAPI app. On startup, creates the engine, brings the database up to date with Alembic and loads the sample data if the database is empty. Mounts the routers. Run as `python -m backend.app.main`, it prints the OpenAPI description (used by `npm run api:types`) |
-| `backend/app/config.py` | Database URL from `ACCOUNTABLE_DATABASE_URL` (default `sqlite:///data/accountable.db`) |
+| `backend/app/config.py` | Database URL from `ACCOUNTABLE_DATABASE_URL` (default `sqlite:///data/accountable.db`), and the host names the backend answers to from `ACCOUNTABLE_ALLOWED_HOSTS` (default `localhost` and `127.0.0.1`), checked on every request so DNS rebinding can't read the data |
 | `backend/app/clock.py` | `today()` and `now()` in one place, so tests can fix the date |
 | `backend/app/db.py` | SQLAlchemy Core tables, constraints and indexes (D2). The UTC date-time column type. Creating the engine from the URL, with `PRAGMA foreign_keys = ON` for SQLite only. `get_conn`, the FastAPI dependency that gives each request a connection inside a transaction |
 | `backend/app/schemas.py` | Pydantic models for requests and responses, with the validation in R1 to R4 |
@@ -37,6 +37,7 @@ This plan builds what `docs/spec.md` describes, to meet the success criteria in 
 | `backend/app/seed.py` | Sample data generator (D10), with a fixed random seed and dates relative to today. `python -m backend.app.seed` brings the database up to date, then empties every table except Alembic's version table and refills it |
 | `backend/migrations/env.py`, `backend/migrations/script.py.mako` | Alembic environment: reads the database URL from `config.py`, uses the table definitions in `db.py`, batch mode on for SQLite |
 | `backend/migrations/versions/0001_initial.py` | The first migration: every table, constraint and index in D2 |
+| `backend/app/load_many.py` | `npm run load:many`: adds 100 organizations, 1,000 contacts and 1,000 deals through the running API, for the 1,000-record check by hand (risk 8) |
 | `backend/app/routers/meta.py` | `GET /api/meta` |
 | `backend/app/routers/organizations.py` | Organization endpoints (D3). Each router holds its own SQLAlchemy Core statements, including delete-impact counts. Handlers are plain `def` |
 | `backend/app/routers/contacts.py` | Contact endpoints |
@@ -47,7 +48,7 @@ This plan builds what `docs/spec.md` describes, to meet the success criteria in 
 
 ### Backend tests (`backend/tests/`)
 
-`conftest.py` provides a fresh temporary database and an API test client for each test, with a fixed "today". Then `test_rules.py`, `test_seed.py`, `test_organizations_api.py`, `test_contacts_api.py`, `test_deals_api.py`, `test_activities_api.py`, `test_stage_changes_api.py`, `test_timelines.py`, `test_dashboard.py`, `test_persistence.py`, `test_migrations.py` and `test_openapi.py`. See Proof for what each one checks.
+`conftest.py` provides a fresh temporary database and an API test client for each test, with a fixed "today". Then `test_rules.py`, `test_seed.py`, `test_organizations_api.py`, `test_contacts_api.py`, `test_deals_api.py`, `test_activities_api.py`, `test_stage_changes_api.py`, `test_timelines.py`, `test_dashboard.py`, `test_persistence.py`, `test_migrations.py`, `test_openapi.py` and `test_security.py`. See Proof for what each one checks.
 
 ### Frontend (`frontend/`)
 
@@ -59,16 +60,17 @@ This plan builds what `docs/spec.md` describes, to meet the success criteria in 
 | `frontend/src/main.tsx`, `frontend/src/App.tsx` | Fonts, query client, toasts, router, top bar and routes |
 | `frontend/src/styles/tokens.css`, `frontend/src/styles/global.css` | Brand tokens and base styles (D4) |
 | `frontend/src/api/openapi.json`, `frontend/src/api/schema.d.ts` | Generated by `npm run api:types` from the backend, and committed. Never edited by hand |
-| `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts` | Fetch wrapper and TanStack Query hooks for every endpoint, typed with `schema.d.ts` |
+| `frontend/src/api/client.ts`, `frontend/src/api/hooks.ts`, `frontend/src/api/types.ts` | Fetch wrapper, TanStack Query hooks for every endpoint, and short names for the types in `schema.d.ts` |
 | `frontend/src/lib/format.ts` | Money (full and short), dates, "3 h ago", due labels |
 | `frontend/src/lib/stages.ts` | Stage order, labels, colors and usual probabilities |
 | `frontend/src/lib/pipeline.ts` | Grouping deals into columns, the 90-day filter, column and board totals, optimistic moves |
 | `frontend/src/lib/schemas.ts` | Zod form schemas, matching the backend's validation |
-| `frontend/src/components/` | `TopBar`, `PageHeader`, `Panel`, `DataTable` (search, sort and paging, all kept in the URL), `ConfirmDelete`, `FormDialog`, `StageChip`, `StatusChip`, `LateTag`, `StageRibbon`, `Timeline`, `ActivityComposer`, `StageChangeDialog` |
-| `frontend/src/forms/` | `OrganizationForm` (with industry suggestions), `ContactForm`, `DealForm` (with the main-contact picker), `ActivityForm` |
-| `frontend/src/charts/` | `RevenueLine`, `DealsWonBars`, `Funnel` (Recharts, D7) |
+| `frontend/src/components/` | `TopBar`, `PageHeader`, `Panel`, `DataTable` (search, sort and paging, all kept in the URL), `ConfirmDelete`, `ConfirmEntryDelete` (for timeline entries), `FormDialog`, `Chips` (`StageChip`, `StatusChip`, `LateTag` and `StageDot`, kept together in one file), `StageRibbon`, `Timeline`, `ActivityComposer`, `ActivityIcon`, `DoneCheckbox`, `StageChangeDialog`, `NewDeal` (the top bar's New deal button and the columns' Add deal), `RecordLayout` (the two-column record page), `RowActions` (the Edit and Delete menu on each row) and `States` (loading, empty and error states) |
+| `frontend/src/forms/` | `OrganizationForm` (with industry suggestions), `ContactForm`, `DealForm` (with the main-contact picker), `ActivityForm`, and `serverErrors` (shows the backend's 422 errors under their fields) |
+| `frontend/src/charts/` | `RevenueLine`, `DealsWonBars`, `Funnel` (Recharts, D7), with `Measured` (draws a chart only once it has a width, risk 6), `months` and `scale` (axis steps) |
 | `frontend/src/pipeline/` | `Board`, `Column`, `DealCard` (dnd-kit, D8) |
-| `frontend/src/routes/` | `Dashboard`, `Pipeline`, `Deals`, `DealPage`, `Contacts`, `ContactPage`, `Organizations`, `OrganizationPage` |
+| `frontend/src/routes/` | `Dashboard`, `Pipeline`, `Deals`, `DealPage`, `Contacts`, `ContactPage`, `Organizations`, `OrganizationPage`, `NotFound` |
+| `frontend/src/test/` | Test helpers: rendering with a query client and router, and record factories |
 | `*.test.ts(x)` beside the files they test | Vitest unit tests (see Proof) |
 
 ### End-to-end tests (`e2e/`)
@@ -182,6 +184,7 @@ Each phase ends with `npm test` passing and a commit. Tests are written in the s
 | `test_persistence.py` | Data written by one app is read back by a new app on the same file. Times read back in UTC and money in whole dollars, as they went in. Startup loads the sample data only into an empty database. The seed command empties and refills a database that already has data. Listing 1,000 deals stays quick |
 | `test_migrations.py` | Running every migration on an empty SQLite database gives exactly the tables, columns, constraints and indexes defined in `db.py` (R20, D1) |
 | `test_openapi.py` | The saved `frontend/src/api/openapi.json` matches the backend's current OpenAPI description; if not, the message says to run `npm run api:types` (D3) |
+| `test_security.py` | Requests for any host name but the allowed ones are refused (DNS rebinding), and the allowed names can be set for a deployment |
 
 ### Frontend unit tests (Vitest)
 
@@ -191,9 +194,11 @@ Each phase ends with `npm test` passing and a commit. Tests are written in the s
 | `lib/pipeline.test.ts` | Grouping deals into columns in position order. The 90-day filter on Won and Lost. Column and board totals and expected revenue, matching the backend's numbers. An optimistic move, and putting it back when saving fails |
 | `lib/schemas.test.ts` | Each form's rules: required fields, email and website formats, value and probability ranges, close date required for Won and Lost |
 | `forms/OrganizationForm.test.tsx` | Industry suggestions come from the industries already used (R1) |
-| `forms/DealForm.test.tsx` | The main-contact picker lists the chosen organization's contacts first (R3). Opened from a pipeline column, the stage is filled in. The probability fills with the stage's usual probability until it's changed by hand |
-| `components/DataTable.test.tsx` | Search ignores case, sorting by heading in both directions, 25 rows a page and the row count, and the state kept in the URL |
+| `forms/DealForm.test.tsx` | The main-contact picker lists the chosen organization's contacts first (R3). Opened from a pipeline column, the stage is filled in. The probability fills with the stage's usual probability until it's changed by hand. Changing the stage and changing it back puts back the saved probability and close date. An edit sends the probability and close date only when typed by hand (concern 9) |
+| `components/DataTable.test.tsx` | Search ignores case, sorting by heading in both directions, 25 rows a page and the row count, and the state kept in the URL, with an unknown sort in the URL falling back to the default |
+| `charts/scale.test.ts` | Round steps for chart axes |
 | `components/ConfirmDelete.test.tsx` | The exact wording for an organization, a contact and a deal, with the counts (R11, D5) |
+| `components/ActivityTimes.test.tsx` | A logged activity takes the time it's saved, not the time the page opened. Editing only the wording of an activity or stage-change entry keeps its exact time (R4, R17) |
 | `components/Timeline.test.tsx` | Newest first, date headings, the record name shown for entries from another record, Done only on follow-ups, a smaller edit dialog for stage changes |
 | `pipeline/DealCard.test.tsx` | Late tag, ring and dark Raspberry date only on late open deals. Compact cards for Won and Lost |
 | `routes/Dashboard.test.tsx` | The summary line's wording, including when no deals are late. The follow-up groups and "View all" count, from a sample dashboard response |
@@ -211,6 +216,7 @@ Every test fails if the console shows an error or the page loads anything from o
 | `reset.spec.ts` | 2 | Delete records, run `npm run seed` against the test database, refresh, and the sample data is back |
 | `pipeline.spec.ts` | 4 | Drag to another column: the stage, probability and, for Won, close date change, and the Deals table shows them. Drop higher and lower within a column and between cards, then refresh, and the order is kept. Column and board totals change before the save finishes. Add a deal from a column, and it starts at that stage at the top. Late cards stand out. A keyboard move works. When the server fails the save, the card goes back and a message explains why (R18). Clicking a card opens the deal |
 | `activities.spec.ts` | 5 | Log a note, call and email on a contact and on a deal. They appear newest first. A deal's entries appear on its main contact's timeline. A stage change appears by itself. Edit and delete an activity and a stage-change entry. The Done checkbox on a follow-up in a timeline (R17) |
+| `layout.spec.ts` | 7 | Every page fills the window from 1920 down to 768 px wide and rearranges instead of scrolling sideways, including while a live page is resized (D5) |
 | `dashboard.spec.ts` | 5, 6, 7 | The figures match `GET /api/dashboard` and the deals list. Winning a deal raises revenue won and deals won. A new follow-up appears as coming up and goes away when marked done. The line chart, bar chart, funnel and bar split by stage are all there |
 
 ### Checks by hand (success criteria 7 and 8)

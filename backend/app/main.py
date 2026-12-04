@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 
 from backend.app import config, seed
@@ -35,6 +36,7 @@ def create_app(database_url: str | None = None, *, load_sample_data: bool = True
 
     app = FastAPI(title="Accountable", version="0.1.0", lifespan=lifespan)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts())
     for module in (meta, organizations, contacts, deals, activities, stage_changes, dashboard):
         app.include_router(module.router)
     return app

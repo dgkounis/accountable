@@ -1,12 +1,12 @@
 # Status
 
-The MVP in `docs/plan.md` is built: all nine phases. `docs/intent.md` says what it is, `docs/spec.md` the requirements and design, and `docs/plan.md` how it was built and tested.
+The MVP in `docs/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in intent.md needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/intent.md` says what it is, `docs/spec.md` the requirements and design, and `docs/plan.md` how it was built and tested.
 
 ## Before you start
 
 Install these once:
 
-- Node.js 20 or later (with npm)
+- Node.js 24 or later (with npm)
 - [uv](https://docs.astral.sh/uv/), which also installs Python 3.12 for you
 - Google Chrome (the end-to-end tests use it)
 
@@ -65,11 +65,57 @@ This empties the database and loads fresh sample data, dated around today. It wo
 - **Phase 8, dashboard**: summary line, revenue won with its line chart, open pipeline, follow-ups with View all, sales funnel, deals won by month, recent activity.
 - **Phase 9, finish**: empty, loading and error states on every page; the 1,000-record script.
 
-Tests: 146 backend, 69 frontend unit and 43 end-to-end. `npm test` passes from a fresh copy of the repo, following only this file.
+Tests: 151 backend, 76 frontend unit and 43 end-to-end. `npm test` passes from a fresh copy of the repo, following only this file.
 
 - **Test runner**: `npm test` now runs every suite even if an earlier one fails, and still fails overall. Fixed the pipeline test "drop higher and lower within a column": holding a card near the bottom of the window makes the page scroll, so the test's drag now follows the target card before dropping.
 - **Design check against option B**: compared the dashboard and pipeline with the mockup screenshots in Chrome and fixed what differed: the Pipeline icon in the top bar, round steps on the revenue chart's axis, the deals-won axis, funnel bar widths, the stage table (monospace, unbroken row lines), follow-up spacing, link weight, and the Add deal and Older deals styles.
 - **Fits any window size**: every page fills the window's width, and narrower windows rearrange (dashboard to two columns, then one; icon-only top bar; tables and the board scroll inside their own box) instead of scrolling the page sideways. `e2e/layout.spec.ts` checks every page from 1920 down to 768 px and resizing a live page.
+
+## Review findings (branch `mvp` against `main`, using `docs/REVIEW.md`)
+
+None was Important. All are fixed, each with a test where it can have one, and `npm test` passes.
+
+Bugs:
+
+- [x] A close date or probability typed by hand in the deal form was ignored when it equalled the saved value: the backend guessed "by hand" by comparing with the stored value. Marking a late deal Won and typing its existing close date gave today; moving Proposal (40%) to Negotiation and typing 40 gave 60 (concern 9). *Fixed:* the backend now treats a probability or close date sent with a stage change as set by hand (`deals.py`; the contract is in spec D3), and the deal form sends them only when typed. Tests in `test_deals_api.py` and `DealForm.test.tsx`. The old test `test_r7_unchanged_probability_sent_with_stage_uses_usual` asserted the bug, so it was removed.
+- [x] The deal form overwrote the expected close date when the stage was changed to Won or Lost and then back: today stayed in the field and was saved. *Fixed:* until typed by hand, going back to the deal's own stage puts back its saved probability and close date. Test in `DealForm.test.tsx`.
+- [x] "Log activity" used the time the page was opened, not the time of saving, so a page left open logged activities at a stale time. *Fixed:* until the user changes it, the time keeps up with the clock and the time of saving is sent. Test in `ActivityTimes.test.tsx`.
+- [x] Editing an activity or a stage-change entry rounded its time down to the minute, even when only the wording changed, which could reorder the timeline. *Fixed:* the edit dialogs send the time only when it was changed. Tests in `ActivityTimes.test.tsx`.
+
+Security:
+
+- [x] The backend didn't check the `Host` header, so a page using DNS rebinding could read the local data on port 8000. *Fixed:* `TrustedHostMiddleware` allows only `localhost` and `127.0.0.1` by default; set `ACCOUNTABLE_ALLOWED_HOSTS` when deploying. Tests in `test_security.py`.
+- [x] The backend's test dependency was `httpx2`, not `httpx` as the plan says. *Fixed in the plan:* Starlette's test client now warns that `httpx` is deprecated and asks for `httpx2`, so `httpx2` stays and `docs/plan.md` now names it.
+
+Matches spec and plan:
+
+- [x] This file said the MVP was done while the walkthrough by hand (success criterion 8) was still unticked. *Fixed:* the top of this file now says the walkthrough is still needed.
+- [x] A few files weren't in the plan: `backend/app/load_many.py`, `e2e/layout.spec.ts` and some helper components. *Fixed:* `docs/plan.md` now lists them, with `test_security.py`, `ActivityTimes.test.tsx`, `scale.test.ts` and `layout.spec.ts` in Proof.
+
+Nits:
+
+- [x] The plan lists `StageChip`, `StatusChip` and `LateTag` as separate components; they live together in `components/Chips.tsx`. *Fixed in the plan:* it now says they live together in `Chips.tsx`.
+- [x] An unknown `?sort=` value in a table's address was passed to the table unchecked. *Fixed:* only a sortable column's name is used; anything else falls back to the default sort. Test in `DataTable.test.tsx`.
+
+### Second review
+
+None was Important, and there were no bugs or nits (style was skipped). Both are fixed, and `npm test` passes.
+
+Security:
+
+- [x] The allowed host names included `testserver`, the name FastAPI's test client uses, so a test-only name was allowed in normal use. A single-word name like that can sometimes be answered by another machine on the local network, a small gap in the DNS rebinding protection. It also contradicted the plan and this file, which say the defaults are `localhost` and `127.0.0.1` (`backend/app/config.py`). *Fixed:* the defaults are now just `localhost` and `127.0.0.1`, and the backend tests' clients use `http://localhost`. Test in `test_security.py` that `testserver` is refused.
+
+Matches spec and plan:
+
+- [x] The spec disagreed with itself about the close date on Won or Lost. D3 and `rules.apply_stage_change` keep a close date sent with the move, but R7 said the close date always becomes today, and concern 9 covered only the probability. *Fixed in the spec:* R7 and concern 9 now say a close date typed in the same save as a move to Won or Lost is kept.
+
+### Third review
+
+None was Important.
+
+Matches spec and plan:
+
+- [x] "Before you start" asked for Node.js 20 or later, but `concurrently` (used by `npm run dev` and `npm test`) needs Node 22 or later, and `docs/TECH_STACK.md` says 24 or later. *Fixed:* this file now asks for Node.js 24 or later.
 
 ## Checks by hand
 

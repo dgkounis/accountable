@@ -21,11 +21,13 @@ export function ActivityForm({ entry, onClose }: { entry: TimelineEntry; onClose
       follow_up_date: entry.follow_up_date ?? "",
     },
   });
-  const { register, handleSubmit, setError, formState } = form;
+  const { register, handleSubmit, setError, getValues, formState } = form;
   const errors = formState.errors;
-  const onSubmit = handleSubmit((body) =>
+  // The field shows whole minutes, so the time is sent only if it was changed; otherwise
+  // saving would round the saved time down to the minute and could reorder the timeline.
+  const onSubmit = handleSubmit(({ occurred_at, ...rest }) =>
     save.mutate(
-      { id: entry.id, body },
+      { id: entry.id, body: getValues("occurred_at") === toLocalInput(entry.at) ? rest : { ...rest, occurred_at } },
       {
         onSuccess: () => {
           toast.success("Activity saved");

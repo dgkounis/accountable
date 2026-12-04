@@ -71,10 +71,16 @@ export function DealForm({
   const closeDateField = register("close_date");
   const orgField = register("organization_id");
 
+  // Until typed by hand, the probability and close date follow the stage. Going back to the
+  // deal's own stage puts back its saved values, so nothing changes unless the user meant it.
   const onStageChange = (next: Stage) => {
-    if (!probabilityTouched.current) setValue("probability", String(usualProbability(next)));
-    if (!isOpen(next) && next !== stage && !closeDateTouched.current) {
-      setValue("close_date", today, { shouldValidate: formState.isSubmitted });
+    if (!probabilityTouched.current) {
+      const saved = deal && next === deal.stage ? deal.probability : usualProbability(next);
+      setValue("probability", String(saved));
+    }
+    if (!closeDateTouched.current) {
+      const closesToday = !isOpen(next) && next !== stage;
+      setValue("close_date", closesToday ? today : (deal?.close_date ?? ""), { shouldValidate: formState.isSubmitted });
     }
   };
 
@@ -85,8 +91,18 @@ export function DealForm({
     if (atOrg.length === 1) setValue("contact_id", String(atOrg[0].id));
   };
 
-  const onSubmit = handleSubmit((body) =>
-    save.mutate(
+  // When editing, the probability and close date are sent only if typed by hand: the backend
+  // treats a value sent with a stage change as set by hand (R7, concern 9).
+  const onSubmit = handleSubmit((values) => {
+    const { probability, close_date, ...rest } = values;
+    const body = deal
+      ? {
+          ...rest,
+          ...(probabilityTouched.current ? { probability } : {}),
+          ...(closeDateTouched.current ? { close_date } : {}),
+        }
+      : values;
+    return save.mutate(
       { id: deal?.id, body },
       {
         onSuccess: (saved) => {
@@ -96,8 +112,8 @@ export function DealForm({
         },
         onError: (error) => showSaveError(error, setError, FIELDS),
       },
-    ),
-  );
+    );
+  });
 
   return (
     <FormDialog

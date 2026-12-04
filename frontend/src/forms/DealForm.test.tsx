@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { contact, deal, org } from "../test/factories";
 import { renderWithProviders } from "../test/render";
 import { DealForm, contactGroups } from "./DealForm";
@@ -54,6 +54,58 @@ describe("deal form (R3, R7)", () => {
     await userEvent.selectOptions(screen.getByLabelText("Stage"), "won");
     expect(screen.getByLabelText("Probability of close (%)")).toHaveValue("100");
     expect(screen.getByLabelText("Close date")).toHaveValue("2026-12-03");
+  });
+
+  it("puts back the saved probability and close date when the stage is changed and changed back", async () => {
+    renderWithProviders(
+      <DealForm open onClose={() => {}} deal={deal(5, { stage: "negotiation", probability: 55, close_date: "2027-01-20" })} />,
+      { data },
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Stage"), "won");
+    expect(screen.getByLabelText("Close date")).toHaveValue("2026-12-03");
+    await userEvent.selectOptions(screen.getByLabelText("Stage"), "negotiation");
+    expect(screen.getByLabelText("Probability of close (%)")).toHaveValue("55");
+    expect(screen.getByLabelText("Close date")).toHaveValue("2027-01-20");
+  });
+
+  describe("what an edit sends (concern 9)", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function submitEdit(change: () => Promise<void>) {
+      // Answer the save; leave the reloads that follow it waiting, so the pre-filled lists stay.
+      const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+        init?.method === "PATCH"
+          ? Promise.resolve(new Response(JSON.stringify(deal(5)), { status: 200 }))
+          : new Promise<Response>(() => {}),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      renderWithProviders(
+        <DealForm open onClose={() => {}} deal={deal(5, { stage: "negotiation", probability: 60, close_date: "2026-11-20" })} />,
+        { data },
+      );
+      await change();
+      await userEvent.click(screen.getByRole("button", { name: "Save" }));
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+      return JSON.parse(String(init.body));
+    }
+
+    it("leaves out the probability and close date when they follow the stage", async () => {
+      const body = await submitEdit(() => userEvent.selectOptions(screen.getByLabelText("Stage"), "won"));
+      expect(body.stage).toBe("won");
+      expect(body).not.toHaveProperty("probability");
+      expect(body).not.toHaveProperty("close_date");
+    });
+
+    it("sends a close date typed by hand, even when it's the saved one", async () => {
+      const body = await submitEdit(async () => {
+        await userEvent.selectOptions(screen.getByLabelText("Stage"), "won");
+        const close = screen.getByLabelText("Close date");
+        await userEvent.clear(close);
+        await userEvent.type(close, "2026-11-20");
+      });
+      expect(body.close_date).toBe("2026-11-20");
+    });
   });
 
   it("shows errors under the fields", async () => {
