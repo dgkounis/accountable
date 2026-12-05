@@ -1,0 +1,44 @@
+# Git hooks. `npm install` installs them (the prepare script runs `lefthook install`).
+# The pre-commit hook formats the staged files, then runs lint, types and gitleaks.
+# It skips the tests to stay quick: `npm run check` and CI run them.
+glob_matcher: doublestar
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: prettier
+      glob: ["frontend/**", "e2e/**", "eslint.config.js", ".claude/hooks/**"]
+      run: npx prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true
+
+    - name: ruff format
+      glob: "backend/**/*.py"
+      run: uv run ruff format --force-exclude {staged_files}
+      stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: "**/*.{js,mjs,cjs,ts,tsx}"
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+
+          - name: tsc
+            glob: ["frontend/**/*.{ts,tsx,json}", "e2e/**/*.{ts,json}"]
+            run: npx tsc -b frontend e2e
+
+          - name: ruff check
+            glob: "backend/**/*.py"
+            run: uv run ruff check --force-exclude {staged_files}
+
+          - name: ty
+            glob: "backend/**/*.py"
+            run: uv run ty check
+
+          - name: gitleaks
+            run: >-
+              command -v gitleaks >/dev/null 2>&1 || {
+              echo "gitleaks is not installed. Install it (on Windows: winget install Gitleaks.Gitleaks,
+              then open a new terminal; see https://github.com/gitleaks/gitleaks#installing)."; exit 1; } &&
+              gitleaks git --pre-commit --staged --redact --no-banner

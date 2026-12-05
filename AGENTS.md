@@ -28,4 +28,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `npm run format` fixes the formatting (Prettier and ruff format).
 - Run `npm run check` before calling a piece of work done, and fix failures until it passes. Fix what a check finds instead of weakening a rule: no disable comments and no loosened settings. If a rule doesn't suit the project, ask first.
 
+## Hooks
+
+- A lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Fix what it finds instead of skipping it.
+- When you finish a turn, a Claude Code hook runs `npm run check:quick` and sends any failure back to you once. Fix it before you stop.
+- A Claude Code hook blocks edits to `.env` and any shell command that names it. The user edits `.env` themselves; to mention it in a file, use the file tools, not the shell.
+
 Update `docs/STATUS.md` when you finish a piece of work

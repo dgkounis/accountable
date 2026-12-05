@@ -24,4 +24,12 @@ export default defineConfig([
     files: ["frontend/vite.config.ts", "e2e/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
+  {
+    files: [".claude/hooks/**/*.mjs"],
+    extends: [js.configs.recommended, prettier],
+    languageOptions: { globals: globals.node },
+    rules: {
+      complexity: ["error", 15],
+    },
+  },
 ]);

@@ -15,6 +15,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` resets the database to the sample data
 - `npm run check` runs every check (secrets, formatting, linting, types, every test with coverage) and fails if any fails; `npm run check:quick` leaves out the end-to-end tests; `npm run format` fixes the formatting
+- Hooks: a lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks; Claude Code's hooks (`.claude/settings.json`) run `npm run check:quick` when the agent finishes a turn and block edits to `.env`
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

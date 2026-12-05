@@ -6,6 +6,7 @@
     "frontend"
   ],
   "scripts": {
+    "prepare": "lefthook install",
     "dev": "concurrently --names api,web --prefix-colors cyan,green --kill-others-on-fail \"uv run uvicorn backend.app.main:app --reload --reload-dir backend --port 8000\" \"npm run dev -w frontend -- --open\"",
     "seed": "uv run python -m backend.app.seed",
     "load:many": "uv run python -m backend.app.load_many",
@@ -13,11 +14,11 @@
     "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
-    "format": "prettier --write frontend e2e eslint.config.js && uv run ruff format",
+    "format": "prettier --write frontend e2e eslint.config.js .claude/hooks && uv run ruff format",
     "check": "concurrently --max-processes 1 --success all --names quick,e2e --prefix-colors blue,magenta \"npm:check:quick\" \"npm:test:e2e\"",
     "check:quick": "concurrently --max-processes 1 --success all --names secrets,prettier,eslint,tsc,ruff-format,ruff,ty,backend,frontend --prefix-colors red,yellow,yellow,yellow,cyan,cyan,cyan,cyan,green \"npm:check:secrets\" \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:tsc\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:ty\" \"npm:test:backend\" \"npm:test:frontend\"",
     "check:secrets": "gitleaks git --log-opts=--all --redact --no-banner && gitleaks dir . --redact --no-banner",
-    "check:prettier": "prettier --check frontend e2e eslint.config.js",
+    "check:prettier": "prettier --check frontend e2e eslint.config.js .claude/hooks",
     "check:eslint": "eslint --max-warnings 0 .",
     "check:tsc": "tsc -b frontend e2e",
     "check:ruff-format": "uv run ruff format --check",
@@ -34,6 +35,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.1",
     "prettier": "^3.10.2",
     "typescript": "~5.9",
     "typescript-eslint": "^8.74.0"
