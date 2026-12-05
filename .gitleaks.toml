@@ -1,13 +1,17 @@
 # gitleaks' default rules, with two allowances for the working-copy scan (gitleaks dir):
 # - .env at the repo root: git ignores it, and it holds this computer's own keys
 # - installed third-party packages (.venv, node_modules): not this repo's code
+# - Playwright's test output (test-results, playwright-report): git-ignored, and its
+#   traces hold the Vite dev server's random token (token=...), which looks like a key
 [extend]
 useDefault = true
 
 [[allowlists]]
-description = "The git-ignored .env and installed third-party packages"
+description = "The git-ignored .env, installed third-party packages and Playwright's test output"
 paths = [
   '''^\.env$''',
   '''^\.venv[\/]''',
   '''(^|[\/])node_modules[\/]''',
+  '''^test-results[\/]''',
+  '''^playwright-report[\/]''',
 ]

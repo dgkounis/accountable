@@ -46,13 +46,17 @@ To run one suite: `npm run test:backend`, `npm run test:frontend` or `npm run te
 npm run check
 ```
 
-This runs every check, one after another, and fails if any fails: gitleaks (every commit on every branch, and the working copy, allowing the git-ignored `.env`), Prettier, ESLint, tsc, ruff format, ruff check, ty, then all the tests. The backend and frontend unit tests fail below 80% coverage. `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting.
+This runs every check, one after another, and fails if any fails: gitleaks (every commit on every branch, and the working copy, allowing the git-ignored `.env` and Playwright's `test-results/` and `playwright-report/`, whose traces hold the Vite dev server's random token), Prettier, ESLint, tsc, ruff format, ruff check, ty, then all the tests. The backend and frontend unit tests fail below 80% coverage. `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting.
 
 ## Hooks
 
 - **Pre-commit (lefthook, `lefthook.yml`):** `npm install` installs it. On each commit it formats the staged files (Prettier, ruff format) and stages the fixes, then runs ESLint, tsc, ruff check, ty and gitleaks on what's staged. It skips the tests, so it takes under 30 seconds. It refuses every commit if gitleaks isn't installed, and says how to install it.
 - **Claude Code, when it finishes a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` (3 to 4 minutes) and, if it fails, sends the failing checks' output back to the agent to fix. It blocks once per turn, so it can't loop.
 - **Claude Code, before each edit (`.claude/hooks/protect-env.mjs`):** blocks any file edit to `.env` or `.env.*` (except `.env.example`), and any shell command that names one of them.
+
+## CI
+
+- **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, runs on every push to any branch. First it installs gitleaks and scans every commit and the working copy, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome already on GitHub's runner. If it fails, it uploads the Playwright HTML report as the `playwright-report` artifact. Playwright writes that report only on CI. The workflow uses no secrets.
 
 ## Reset the data
 

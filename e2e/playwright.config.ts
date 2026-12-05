@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 import { API_PORT, BASE_URL, DATABASE_URL, REPO_ROOT, WEB_PORT } from "./env";
 
@@ -9,7 +10,13 @@ export default defineConfig({
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 7_000 },
-  reporter: [["list"]],
+  // On CI, also an HTML report (uploaded when the run fails); locally, just the list
+  reporter: process.env.CI
+    ? [
+        ["list"],
+        ["html", { open: "never", outputFolder: path.join(REPO_ROOT, "playwright-report") }],
+      ]
+    : [["list"]],
   outputDir: "../test-results",
   use: {
     baseURL: BASE_URL,

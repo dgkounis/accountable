@@ -23,7 +23,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Checks
 
-- `npm run check` runs every check and fails if any fails: gitleaks (every commit on every branch, plus the working copy, allowing the git-ignored `.env`), Prettier, ESLint (recommended TypeScript, React Hooks and accessibility rules, complexity at most 15), tsc, ruff format, ruff check (C901 complexity at most 15), ty, then `npm test` with coverage.
+- `npm run check` runs every check and fails if any fails: gitleaks (every commit on every branch, plus the working copy, allowing the git-ignored `.env` and Playwright's `test-results/` and `playwright-report/`), Prettier, ESLint (recommended TypeScript, React Hooks and accessibility rules, complexity at most 15), tsc, ruff format, ruff check (C901 complexity at most 15), ty, then `npm test` with coverage.
 - `npm run check:quick` runs the same checks without the end-to-end tests.
 - `npm run format` fixes the formatting (Prettier and ruff format).
 - Run `npm run check` before calling a piece of work done, and fix failures until it passes. Fix what a check finds instead of weakening a rule: no disable comments and no loosened settings. If a rule doesn't suit the project, ask first.
@@ -33,5 +33,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - A lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Fix what it finds instead of skipping it.
 - When you finish a turn, a Claude Code hook runs `npm run check:quick` and sends any failure back to you once. Fix it before you stop.
 - A Claude Code hook blocks edits to `.env` and any shell command that names it. The user edits `.env` themselves; to mention it in a file, use the file tools, not the shell.
+
+## CI
+
+- `.github/workflows/ci.yml` runs gitleaks, then `npm run check`, on every push to any branch, and uploads the Playwright report if it fails. It uses no secrets; keep it that way.
 
 Update `docs/STATUS.md` when you finish a piece of work
