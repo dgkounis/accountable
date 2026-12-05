@@ -25,7 +25,7 @@ export const tableFeaturesSet = tableFeatures({
   paginatedRowModel: createPaginatedRowModel(),
 });
 
-export type Column<T> = ColumnDef<typeof tableFeaturesSet, T, any> & {
+export type Column<T> = ColumnDef<typeof tableFeaturesSet, T, unknown> & {
   meta?: { numeric?: boolean; className?: string };
 };
 
@@ -94,7 +94,10 @@ export function DataTable<T extends { id: number }>({
 
   const sorting: SortingState = [{ id: sortId, desc }];
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-  const pagination: PaginationState = { pageIndex: Math.min(pageIndex, pageCount - 1), pageSize: PAGE_SIZE };
+  const pagination: PaginationState = {
+    pageIndex: Math.min(pageIndex, pageCount - 1),
+    pageSize: PAGE_SIZE,
+  };
 
   const table = useTable({
     features: tableFeaturesSet,
@@ -104,7 +107,11 @@ export function DataTable<T extends { id: number }>({
     state: { sorting, pagination },
     onSortingChange: (updater) => {
       const next = functional(updater, sorting)[0];
-      update({ sort: next?.id ?? null, dir: next ? (next.desc ? "desc" : "asc") : null, page: null });
+      update({
+        sort: next?.id ?? null,
+        dir: next ? (next.desc ? "desc" : "asc") : null,
+        page: null,
+      });
     },
     onPaginationChange: (updater) => {
       const next = functional(updater, pagination);
@@ -146,56 +153,62 @@ export function DataTable<T extends { id: number }>({
         </div>
       ) : (
         <div className="table-wrap">
-        <table className="data-table">
-          <thead>
-            {table.getHeaderGroups().map((group) => (
-              <tr key={group.id}>
-                {group.headers.map((header) => {
-                  const meta = (header.column.columnDef as Column<T>).meta;
-                  const sorted = header.column.getIsSorted();
-                  const canSort = header.column.getCanSort();
-                  return (
-                    <th
-                      key={header.id}
-                      className={meta?.numeric ? "num" : meta?.className}
-                      aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
-                    >
-                      {canSort ? (
-                        <button type="button" onClick={header.column.getToggleSortingHandler()}>
+          <table className="data-table">
+            <thead>
+              {table.getHeaderGroups().map((group) => (
+                <tr key={group.id}>
+                  {group.headers.map((header) => {
+                    const meta = (header.column.columnDef as Column<T>).meta;
+                    const sorted = header.column.getIsSorted();
+                    const canSort = header.column.getCanSort();
+                    return (
+                      <th
+                        key={header.id}
+                        className={meta?.numeric ? "num" : meta?.className}
+                        aria-sort={
+                          sorted === "asc"
+                            ? "ascending"
+                            : sorted === "desc"
+                              ? "descending"
+                              : undefined
+                        }
+                      >
+                        {canSort ? (
+                          <button type="button" onClick={header.column.getToggleSortingHandler()}>
+                            <table.FlexRender header={header} />
+                            {sorted === "asc" && <ArrowUp size={13} aria-hidden="true" />}
+                            {sorted === "desc" && <ArrowDown size={13} aria-hidden="true" />}
+                          </button>
+                        ) : (
                           <table.FlexRender header={header} />
-                          {sorted === "asc" && <ArrowUp size={13} aria-hidden="true" />}
-                          {sorted === "desc" && <ArrowDown size={13} aria-hidden="true" />}
-                        </button>
-                      ) : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </th>
-                  );
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr
-                key={row.id}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest("a, button, [role=menu]")) return;
-                  navigate(rowHref(row.original));
-                }}
-              >
-                {row.getAllCells().map((cell) => {
-                  const meta = (cell.column.columnDef as Column<T>).meta;
-                  return (
-                    <td key={cell.id} className={meta?.numeric ? "num" : meta?.className}>
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                        )}
+                      </th>
+                    );
+                  })}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {table.getRowModel().rows.map((row) => (
+                <tr
+                  key={row.id}
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("a, button, [role=menu]")) return;
+                    navigate(rowHref(row.original));
+                  }}
+                >
+                  {row.getAllCells().map((cell) => {
+                    const meta = (cell.column.columnDef as Column<T>).meta;
+                    return (
+                      <td key={cell.id} className={meta?.numeric ? "num" : meta?.className}>
+                        <table.FlexRender cell={cell} />
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
       {total > 0 && (

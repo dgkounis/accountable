@@ -1,0 +1,13 @@
+# gitleaks' default rules, with two allowances for the working-copy scan (gitleaks dir):
+# - .env at the repo root: git ignores it, and it holds this computer's own keys
+# - installed third-party packages (.venv, node_modules): not this repo's code
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "The git-ignored .env and installed third-party packages"
+paths = [
+  '''^\.env$''',
+  '''^\.venv[\/]''',
+  '''(^|[\/])node_modules[\/]''',
+]

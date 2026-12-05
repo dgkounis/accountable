@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Deal, Stage } from "../api/types";
 import { deal } from "../test/factories";
-import { applyMove, columnTotals, groupIntoColumns, isShownOnBoard, pipelineTotals, serverIndex } from "./pipeline";
+import {
+  applyMove,
+  columnTotals,
+  groupIntoColumns,
+  isShownOnBoard,
+  pipelineTotals,
+  serverIndex,
+} from "./pipeline";
 
 const TODAY = "2026-12-03";
 
@@ -52,7 +59,11 @@ describe("totals (R9), matching the backend's test_r9_pipeline_by_stage", () => 
   });
 
   it("adds up a single column", () => {
-    expect(columnTotals(deals.filter((x) => x.stage === "won"))).toEqual({ count: 1, value: 50_000, expected: 50_000 });
+    expect(columnTotals(deals.filter((x) => x.stage === "won"))).toEqual({
+      count: 1,
+      value: 50_000,
+      expected: 50_000,
+    });
   });
 });
 

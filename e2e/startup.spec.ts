@@ -7,7 +7,9 @@ test.describe("starting the app (criterion 1, R13, R22)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sales overview");
     await expect(page.getByTestId("summary-line")).toContainText("open deals");
     await expect(page.getByTestId("follow-up").first()).toBeVisible();
-    await expect(page.getByRole("navigation").getByRole("link", { name: "Dashboard" })).toHaveAttribute("aria-current", "page");
+    await expect(
+      page.getByRole("navigation").getByRole("link", { name: "Dashboard" }),
+    ).toHaveAttribute("aria-current", "page");
   });
 
   test("every section in the top bar shows the sample data", async ({ page }) => {
@@ -33,7 +35,9 @@ test.describe("starting the app (criterion 1, R13, R22)", () => {
 
     await nav.getByRole("link", { name: "Organizations" }).click();
     await expect(page).toHaveURL(/\/organizations$/);
-    await expect(page.getByTestId("row-count")).toHaveText(`Showing 1 to ${orgs.length} of ${orgs.length}`);
+    await expect(page.getByTestId("row-count")).toHaveText(
+      `Showing 1 to ${orgs.length} of ${orgs.length}`,
+    );
 
     await nav.getByRole("link", { name: "Dashboard" }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -62,7 +66,10 @@ test.describe("starting the app (criterion 1, R13, R22)", () => {
   test("an unknown address says so, with a way back", async ({ page }) => {
     await page.goto("/no-such-page");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await page.getByRole("link", { name: /dashboard/i }).last().click();
+    await page
+      .getByRole("link", { name: /dashboard/i })
+      .last()
+      .click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sales overview");
   });
 });

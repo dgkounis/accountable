@@ -18,7 +18,11 @@ export function Panel({
   label?: string;
 }) {
   return (
-    <section className={`panel ${className}`} style={style} aria-label={label ?? (typeof title === "string" ? title : undefined)}>
+    <section
+      className={`panel ${className}`}
+      style={style}
+      aria-label={label ?? (typeof title === "string" ? title : undefined)}
+    >
       {(title || right) && (
         <div className="panel-head">
           <div>

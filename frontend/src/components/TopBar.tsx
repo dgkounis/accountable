@@ -1,4 +1,11 @@
-import { Building2, CircleDollarSign, createLucideIcon, LayoutDashboard, Plus, Users } from "lucide-react";
+import {
+  Building2,
+  CircleDollarSign,
+  createLucideIcon,
+  LayoutDashboard,
+  Plus,
+  Users,
+} from "lucide-react";
 import { NavLink } from "react-router";
 import { useNewDeal } from "./NewDeal";
 
@@ -30,13 +37,23 @@ export function TopBar() {
       </NavLink>
       <nav className="tabs" aria-label="Sections">
         {SECTIONS.map(({ to, label, icon: Icon, end }) => (
-          <NavLink key={to} to={to} end={end} className={({ isActive }) => `tab${isActive ? " active" : ""}`}>
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) => `tab${isActive ? " active" : ""}`}
+          >
             <Icon size={16} aria-hidden="true" />
             <span className="tab-label">{label}</span>
           </NavLink>
         ))}
       </nav>
-      <button type="button" className="btn primary" style={{ marginLeft: "auto" }} onClick={() => newDeal()}>
+      <button
+        type="button"
+        className="btn primary"
+        style={{ marginLeft: "auto" }}
+        onClick={() => newDeal()}
+      >
         <Plus size={16} aria-hidden="true" />
         <span className="btn-label">New deal</span>
       </button>

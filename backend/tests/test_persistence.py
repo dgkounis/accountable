@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, insert, select
 
 from backend.app import seed
-from backend.app.db import create_db_engine, deals, organizations
+from backend.app.db import create_db_engine, deals, insert_row, organizations
 from backend.app.main import create_app
 from backend.tests.conftest import LOCAL_URL, NOW
 
@@ -45,7 +45,9 @@ def test_r22_startup_leaves_a_database_with_data_alone(db_url):
 def test_r21_seed_command_empties_and_refills_a_database_with_data(db_url):
     eng = create_db_engine(db_url)
     with eng.begin() as conn:
-        conn.execute(insert(organizations).values(name="Not sample data", created_at=NOW, updated_at=NOW))
+        conn.execute(
+            insert(organizations).values(name="Not sample data", created_at=NOW, updated_at=NOW)
+        )
     eng.dispose()
     env = {**os.environ, "ACCOUNTABLE_DATABASE_URL": db_url}
     result = subprocess.run(
@@ -69,7 +71,12 @@ def test_r21_seed_command_works_on_a_new_database(tmp_path):
     db_url = f"sqlite:///{(tmp_path / 'new' / 'fresh.db').as_posix()}"
     env = {**os.environ, "ACCOUNTABLE_DATABASE_URL": db_url}
     result = subprocess.run(
-        [sys.executable, "-m", "backend.app.seed"], cwd=REPO_ROOT, env=env, capture_output=True, text=True, check=False
+        [sys.executable, "-m", "backend.app.seed"],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert result.returncode == 0, result.stderr
     assert count(db_url, organizations) == len(seed.ORGANIZATIONS)
@@ -79,11 +86,22 @@ def test_r20_data_written_by_one_app_is_read_back_by_a_new_app(db_url):
     with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as first:
         org = first.post("/api/organizations", json={"name": "Acme Logistics"}).json()
         deal = first.post(
-            "/api/deals", json={"name": "Big one", "stage": "proposal", "value": 123_456, "organization_id": org["id"]}
+            "/api/deals",
+            json={
+                "name": "Big one",
+                "stage": "proposal",
+                "value": 123_456,
+                "organization_id": org["id"],
+            },
         ).json()
         activity = first.post(
             "/api/activities",
-            json={"type": "call", "description": "Call", "deal_id": deal["id"], "occurred_at": "2026-12-01T09:30:00-08:00"},
+            json={
+                "type": "call",
+                "description": "Call",
+                "deal_id": deal["id"],
+                "occurred_at": "2026-12-01T09:30:00-08:00",
+            },
         ).json()
     with TestClient(create_app(db_url, load_sample_data=False), base_url=LOCAL_URL) as second:
         read_deal = second.get(f"/api/deals/{deal['id']}").json()
@@ -109,7 +127,7 @@ def test_r14_listing_1000_deals_stays_quick(db_url):
 
     eng = create_db_engine(db_url)
     with eng.begin() as conn:
-        org_id = conn.execute(insert(organizations).values(name="Big Co", created_at=NOW, updated_at=NOW)).inserted_primary_key[0]
+        org_id = insert_row(conn, organizations, name="Big Co", created_at=NOW, updated_at=NOW)
         conn.execute(
             insert(deals),
             [

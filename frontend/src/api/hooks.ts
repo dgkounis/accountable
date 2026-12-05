@@ -46,7 +46,11 @@ export function refreshAll(qc: QueryClient) {
 // Reading
 
 export function useMeta() {
-  return useQuery({ queryKey: keys.meta, queryFn: () => api<Meta>("GET", "/meta"), staleTime: 60_000 });
+  return useQuery({
+    queryKey: keys.meta,
+    queryFn: () => api<Meta>("GET", "/meta"),
+    staleTime: 60_000,
+  });
 }
 
 /** The backend's today, so late and due labels match the backend's groups (risk 2). */
@@ -59,7 +63,10 @@ export function useDashboard() {
 }
 
 export function useOrganizations() {
-  return useQuery({ queryKey: keys.list("organizations"), queryFn: () => api<Organization[]>("GET", "/organizations") });
+  return useQuery({
+    queryKey: keys.list("organizations"),
+    queryFn: () => api<Organization[]>("GET", "/organizations"),
+  });
 }
 
 export function useOrganization(id: number, enabled = true) {
@@ -71,7 +78,10 @@ export function useOrganization(id: number, enabled = true) {
 }
 
 export function useContacts() {
-  return useQuery({ queryKey: keys.list("contacts"), queryFn: () => api<Contact[]>("GET", "/contacts") });
+  return useQuery({
+    queryKey: keys.list("contacts"),
+    queryFn: () => api<Contact[]>("GET", "/contacts"),
+  });
 }
 
 export function useContact(id: number, enabled = true) {
@@ -87,7 +97,11 @@ export function useDeals() {
 }
 
 export function useDeal(id: number, enabled = true) {
-  return useQuery({ queryKey: keys.record("deals", id), queryFn: () => api<Deal>("GET", `/deals/${id}`), enabled });
+  return useQuery({
+    queryKey: keys.record("deals", id),
+    queryFn: () => api<Deal>("GET", `/deals/${id}`),
+    enabled,
+  });
 }
 
 export function useTimeline(kind: RecordKind, id: number, enabled = true) {
@@ -116,7 +130,9 @@ function useSave<TBody, TResult>(kind: RecordKind) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id?: number; body: TBody }) =>
-      id === undefined ? api<TResult>("POST", `/${kind}`, body) : api<TResult>("PATCH", `/${kind}/${id}`, body),
+      id === undefined
+        ? api<TResult>("POST", `/${kind}`, body)
+        : api<TResult>("PATCH", `/${kind}/${id}`, body),
     onSuccess: () => refreshAll(qc),
   });
 }
@@ -136,7 +152,9 @@ export function useDeleteRecord(kind: RecordKind) {
     onSettled: (_data, error, id) => {
       if (error) return;
       qc.removeQueries({ queryKey: keys.record(kind, id) });
-      return qc.invalidateQueries({ predicate: (q) => !(q.queryKey[0] === kind && q.queryKey[1] === id) });
+      return qc.invalidateQueries({
+        predicate: (q) => !(q.queryKey[0] === kind && q.queryKey[1] === id),
+      });
     },
   });
 }
@@ -157,7 +175,8 @@ export function useMoveDeal(today: string) {
     onMutate: async ({ id, stage, index }) => {
       await qc.cancelQueries({ queryKey: keys.list("deals") });
       const previous = qc.getQueryData<Deal[]>(keys.list("deals"));
-      if (previous) qc.setQueryData(keys.list("deals"), applyMove(previous, id, stage, index, today));
+      if (previous)
+        qc.setQueryData(keys.list("deals"), applyMove(previous, id, stage, index, today));
       return { previous };
     },
     onError: (_error, _move, context) => {
@@ -176,7 +195,9 @@ export function useSaveActivity() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id?: number; body: ActivityCreate | ActivityUpdate }) =>
-      id === undefined ? api<Activity>("POST", "/activities", body) : api<Activity>("PATCH", `/activities/${id}`, body),
+      id === undefined
+        ? api<Activity>("POST", "/activities", body)
+        : api<Activity>("PATCH", `/activities/${id}`, body),
     onSuccess: () => refreshAll(qc),
   });
 }

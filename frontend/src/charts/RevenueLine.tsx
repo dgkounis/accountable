@@ -14,7 +14,12 @@ export function RevenueLine({ months }: { months: Month[] }) {
   return (
     <Measured height={240} label="Revenue won by month">
       {(width) => (
-        <AreaChart width={width} height={240} data={months} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+        <AreaChart
+          width={width}
+          height={240}
+          data={months}
+          margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
+        >
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={SEA_GREEN} stopOpacity={0.22} />
@@ -22,14 +27,32 @@ export function RevenueLine({ months }: { months: Month[] }) {
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="month" tickFormatter={monthName} tick={AXIS} tickLine={false} axisLine={false} interval={0} />
-          <YAxis domain={[0, top]} ticks={quarterTicks(top)} tickFormatter={moneyShort} tick={AXIS} tickLine={false} axisLine={false} width={52} />
+          <XAxis
+            dataKey="month"
+            tickFormatter={monthName}
+            tick={AXIS}
+            tickLine={false}
+            axisLine={false}
+            interval={0}
+          />
+          <YAxis
+            domain={[0, top]}
+            ticks={quarterTicks(top)}
+            tickFormatter={moneyShort}
+            tick={AXIS}
+            tickLine={false}
+            axisLine={false}
+            width={52}
+          />
           <Tooltip
             cursor={{ stroke: GRID, strokeWidth: 1 }}
             content={({ active, payload }) => {
               const row = active && payload?.[0] ? (payload[0].payload as Month) : null;
               return row ? (
-                <TipCard title={monthLong(row.month)} lines={[money(row.revenue_won), plural(row.deals_won, "deal") + " won"]} />
+                <TipCard
+                  title={monthLong(row.month)}
+                  lines={[money(row.revenue_won), plural(row.deals_won, "deal") + " won"]}
+                />
               ) : null;
             }}
           />

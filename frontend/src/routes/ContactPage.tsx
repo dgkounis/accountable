@@ -1,19 +1,23 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ApiError } from "../api/client";
 import { useContact, useTimeline, useToday } from "../api/hooks";
 import { ActivityComposer } from "../components/ActivityComposer";
 import { LateTag, StageChip, StatusChip } from "../components/Chips";
 import { ConfirmDelete, type DeleteTarget } from "../components/ConfirmDelete";
 import { Panel } from "../components/Panel";
-import { Details, RecordHeader, idParam } from "../components/RecordLayout";
-import { Empty, LoadError, Loading } from "../components/States";
-import { Timeline } from "../components/Timeline";
+import {
+  Details,
+  LinkedRecord,
+  RecordHeader,
+  RecordTimeline,
+  idParam,
+  recordFallback,
+} from "../components/RecordLayout";
+import { Empty } from "../components/States";
 import { ContactForm } from "../forms/ContactForm";
 import { DealForm } from "../forms/DealForm";
 import { money, plural } from "../lib/format";
-import { NotFound } from "./NotFound";
 
 export function ContactPage() {
   const id = idParam(useParams().id);
@@ -25,9 +29,8 @@ export function ContactPage() {
   const [editing, setEditing] = useState<"contact" | "deal" | null>(null);
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
 
-  if (id === 0 || (contact.error instanceof ApiError && contact.error.status === 404)) return <NotFound what="contact" />;
-  if (contact.isPending) return <Loading />;
-  if (contact.isError) return <LoadError error={contact.error} />;
+  const fallback = recordFallback(id, contact, "contact");
+  if (fallback || !contact.data) return fallback;
   const c = contact.data;
 
   return (
@@ -50,7 +53,14 @@ export function ContactPage() {
           <Panel title="Details">
             <Details
               items={[
-                ["Email", c.email ? <a className="link" href={`mailto:${c.email}`}>{c.email}</a> : null],
+                [
+                  "Email",
+                  c.email ? (
+                    <a className="link" href={`mailto:${c.email}`}>
+                      {c.email}
+                    </a>
+                  ) : null,
+                ],
                 ["Phone", c.phone ? <span className="mono">{c.phone}</span> : null],
                 ["Job title", c.job_title],
                 ["Status", <StatusChip status={c.status} />],
@@ -58,17 +68,11 @@ export function ContactPage() {
             />
           </Panel>
           <Panel title="Organization">
-            {c.organization_id ? (
-              <div className="list">
-                <div className="list-row">
-                  <div className="main">
-                    <Link to={`/organizations/${c.organization_id}`}>{c.organization_name}</Link>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Empty>{c.name} isn't linked to an organization. Edit the contact to add one.</Empty>
-            )}
+            <LinkedRecord
+              to={c.organization_id ? `/organizations/${c.organization_id}` : null}
+              name={c.organization_name}
+              empty={<>{c.name} isn't linked to an organization. Edit the contact to add one.</>}
+            />
           </Panel>
           <Panel
             title="Deals"
@@ -102,13 +106,11 @@ export function ContactPage() {
         <div className="span-7 col">
           <ActivityComposer target={{ contact_id: c.id }} />
           <Panel title="Timeline">
-            {timeline.isPending ? (
-              <Loading />
-            ) : timeline.isError ? (
-              <LoadError error={timeline.error} />
-            ) : (
-              <Timeline entries={timeline.data} viewing={{ kind: "contact", id: c.id }} today={today} />
-            )}
+            <RecordTimeline
+              timeline={timeline}
+              viewing={{ kind: "contact", id: c.id }}
+              today={today}
+            />
           </Panel>
         </div>
       </div>

@@ -10,7 +10,11 @@ export type DeleteTarget =
   | { kind: "contacts"; id: number; name: string }
   | { kind: "deals"; id: number; name: string };
 
-const NOUN: Record<RecordKind, string> = { organizations: "Organization", contacts: "Contact", deals: "Deal" };
+const NOUN: Record<RecordKind, string> = {
+  organizations: "Organization",
+  contacts: "Contact",
+  deals: "Deal",
+};
 
 /** What happens to the linked records, with real counts (R11, D5). */
 export function deleteMessage(target: DeleteTarget, impact: unknown): string[] {
@@ -18,20 +22,35 @@ export function deleteMessage(target: DeleteTarget, impact: unknown): string[] {
   if (target.kind === "organizations") {
     const { contacts, deals } = impact as OrganizationDeleteImpact;
     if (contacts === 0 && deals === 0) return [end];
-    const parts = [contacts ? plural(contacts, "contact") : "", deals ? plural(deals, "deal") : ""].filter(Boolean);
+    const parts = [
+      contacts ? plural(contacts, "contact") : "",
+      deals ? plural(deals, "deal") : "",
+    ].filter(Boolean);
     return [`Its ${parts.join(" and ")} will be kept, with no organization. ${end}`];
   }
   if (target.kind === "contacts") {
     const { activities, deals } = impact as ContactDeleteImpact;
     const lines: string[] = [];
-    if (activities > 0) lines.push(`This also deletes ${plural(activities, "activity", "activities")} logged on ${target.name}.`);
-    if (deals === 1) lines.push(`The deal where ${target.name} is the main contact will be kept, with no main contact.`);
-    if (deals > 1) lines.push(`The ${deals} deals where ${target.name} is the main contact will be kept, with no main contact.`);
+    if (activities > 0)
+      lines.push(
+        `This also deletes ${plural(activities, "activity", "activities")} logged on ${target.name}.`,
+      );
+    if (deals === 1)
+      lines.push(
+        `The deal where ${target.name} is the main contact will be kept, with no main contact.`,
+      );
+    if (deals > 1)
+      lines.push(
+        `The ${deals} deals where ${target.name} is the main contact will be kept, with no main contact.`,
+      );
     lines.push(end);
     return [lines.join(" ")];
   }
   const { activities } = impact as DealDeleteImpact;
-  const also = activities > 0 ? `This also deletes its ${plural(activities, "activity", "activities")} and its stage history.` : "This also deletes its stage history.";
+  const also =
+    activities > 0
+      ? `This also deletes its ${plural(activities, "activity", "activities")} and its stage history.`
+      : "This also deletes its stage history.";
   return [`${also} ${end}`];
 }
 

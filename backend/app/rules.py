@@ -5,11 +5,15 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
-STAGES = ("new", "qualified", "proposal", "negotiation", "won", "lost")
-OPEN_STAGES = ("new", "qualified", "proposal", "negotiation")
-CLOSED_STAGES = ("won", "lost")
+Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
+OpenStage = Literal["new", "qualified", "proposal", "negotiation"]
 # The funnel's steps, in order. Lost is not a step (spec concern 3).
-FUNNEL_STAGES = ("new", "qualified", "proposal", "negotiation", "won")
+FunnelStage = Literal["new", "qualified", "proposal", "negotiation", "won"]
+
+STAGES: tuple[Stage, ...] = ("new", "qualified", "proposal", "negotiation", "won", "lost")
+OPEN_STAGES: tuple[OpenStage, ...] = ("new", "qualified", "proposal", "negotiation")
+CLOSED_STAGES: tuple[Stage, ...] = ("won", "lost")
+FUNNEL_STAGES: tuple[FunnelStage, ...] = ("new", "qualified", "proposal", "negotiation", "won")
 
 STAGE_LABELS = {
     "new": "New",
@@ -140,7 +144,7 @@ def expected_cents(value_cents: int, probability: int) -> float:
 
 @dataclass(frozen=True)
 class StageTotals:
-    stage: str
+    stage: OpenStage
     count: int
     value_cents: int
     expected_cents: float
@@ -159,7 +163,7 @@ def pipeline_by_stage(deals: Iterable[tuple[str, int, int]]) -> list[StageTotals
 
 @dataclass(frozen=True)
 class FunnelStep:
-    stage: str
+    stage: FunnelStage
     count: int
     value_cents: int
 

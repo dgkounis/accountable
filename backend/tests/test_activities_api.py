@@ -8,7 +8,9 @@ from backend.tests.helpers import errors_by_field, make_activity, make_contact, 
 
 def test_r4_create_on_a_contact(client):
     contact = make_contact(client)
-    activity = make_activity(client, contact_id=contact["id"], type="call", description="Intro call\nWent well")
+    activity = make_activity(
+        client, contact_id=contact["id"], type="call", description="Intro call\nWent well"
+    )
     assert activity["contact_id"] == contact["id"] and activity["deal_id"] is None
     assert activity["type"] == "call"
     assert activity["description"] == "Intro call\nWent well"
@@ -43,10 +45,17 @@ def test_r4_exactly_one_contact_or_deal(client):
     assert errors_by_field(neither)
     both = client.post(
         "/api/activities",
-        json={"type": "note", "description": "x", "contact_id": contact["id"], "deal_id": deal["id"]},
+        json={
+            "type": "note",
+            "description": "x",
+            "contact_id": contact["id"],
+            "deal_id": deal["id"],
+        },
     )
     assert errors_by_field(both)
-    missing = client.post("/api/activities", json={"type": "note", "description": "x", "deal_id": 999})
+    missing = client.post(
+        "/api/activities", json={"type": "note", "description": "x", "deal_id": 999}
+    )
     assert "deal_id" in errors_by_field(missing)
 
 
@@ -62,7 +71,9 @@ def test_r4_exactly_one_contact_or_deal(client):
 )
 def test_r4_validation(client, body, field):
     contact = make_contact(client)
-    assert field in errors_by_field(client.post("/api/activities", json={**body, "contact_id": contact["id"]}))
+    assert field in errors_by_field(
+        client.post("/api/activities", json={**body, "contact_id": contact["id"]})
+    )
 
 
 def test_r17_edit_including_marking_done(client):
@@ -72,12 +83,20 @@ def test_r17_edit_including_marking_done(client):
         f"/api/activities/{activity['id']}",
         json={"type": "call", "description": "Edited", "occurred_at": "2026-12-02T10:00:00Z"},
     ).json()
-    assert (updated["type"], updated["description"], updated["occurred_at"]) == ("call", "Edited", "2026-12-02T10:00:00Z")
+    assert (updated["type"], updated["description"], updated["occurred_at"]) == (
+        "call",
+        "Edited",
+        "2026-12-02T10:00:00Z",
+    )
     done = client.patch(f"/api/activities/{activity['id']}", json={"done": True}).json()
     assert done["done"] is True
-    cleared = client.patch(f"/api/activities/{activity['id']}", json={"follow_up_date": None}).json()
+    cleared = client.patch(
+        f"/api/activities/{activity['id']}", json={"follow_up_date": None}
+    ).json()
     assert cleared["follow_up_date"] is None
-    assert "description" in errors_by_field(client.patch(f"/api/activities/{activity['id']}", json={"description": ""}))
+    assert "description" in errors_by_field(
+        client.patch(f"/api/activities/{activity['id']}", json={"description": ""})
+    )
     assert client.patch("/api/activities/999", json={"done": True}).status_code == 404
 
 

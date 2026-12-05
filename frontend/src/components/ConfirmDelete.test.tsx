@@ -29,6 +29,8 @@ describe("delete confirmations (R11, D5)", () => {
     expect(deleteMessage(target, { activities: 3 })).toEqual([
       "This also deletes its 3 activities and its stage history. This can't be undone.",
     ]);
-    expect(deleteMessage(target, { activities: 0 })).toEqual(["This also deletes its stage history. This can't be undone."]);
+    expect(deleteMessage(target, { activities: 0 })).toEqual([
+      "This also deletes its stage history. This can't be undone.",
+    ]);
   });
 });

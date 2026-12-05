@@ -30,7 +30,13 @@ export function Organizations() {
         </Link>
       ),
     },
-    { id: "industry", accessorFn: (o) => o.industry ?? undefined, header: "Industry", sortFn: "text", sortUndefined: "last" },
+    {
+      id: "industry",
+      accessorFn: (o) => o.industry ?? undefined,
+      header: "Industry",
+      sortFn: "text",
+      sortUndefined: "last",
+    },
     {
       id: "website",
       accessorFn: (o) => o.website ?? undefined,
@@ -44,8 +50,20 @@ export function Organizations() {
           </a>
         ) : null,
     },
-    { id: "contacts", accessorFn: (o) => o.contact_count, header: "Contacts", sortFn: "basic", meta: { numeric: true } },
-    { id: "open_deals", accessorFn: (o) => o.open_deal_count, header: "Open deals", sortFn: "basic", meta: { numeric: true } },
+    {
+      id: "contacts",
+      accessorFn: (o) => o.contact_count,
+      header: "Contacts",
+      sortFn: "basic",
+      meta: { numeric: true },
+    },
+    {
+      id: "open_deals",
+      accessorFn: (o) => o.open_deal_count,
+      header: "Open deals",
+      sortFn: "basic",
+      meta: { numeric: true },
+    },
     {
       id: "open_value",
       accessorFn: (o) => o.open_value,
@@ -63,7 +81,9 @@ export function Organizations() {
         <RowActions
           label={row.original.name}
           onEdit={() => setEditing(row.original)}
-          onDelete={() => setDeleting({ kind: "organizations", id: row.original.id, name: row.original.name })}
+          onDelete={() =>
+            setDeleting({ kind: "organizations", id: row.original.id, name: row.original.name })
+          }
         />
       ),
     },

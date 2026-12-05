@@ -11,8 +11,8 @@ from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
 
-Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
-FunnelStage = Literal["new", "qualified", "proposal", "negotiation", "won"]
+from backend.app.rules import FunnelStage, Stage
+
 Status = Literal["lead", "qualified", "customer"]
 ActivityType = Literal["note", "call", "email"]
 
@@ -52,7 +52,12 @@ def is_valid_website(value: str) -> bool:
     except ValueError:
         return False
     host = parts.hostname or ""
-    return parts.scheme in ("http", "https") and "." in host and not host.startswith(".") and not host.endswith(".")
+    return (
+        parts.scheme in ("http", "https")
+        and "." in host
+        and not host.startswith(".")
+        and not host.endswith(".")
+    )
 
 
 def _website(value: str | None) -> str | None:
@@ -189,7 +194,9 @@ class DealUpdate(InModel):
     contact_id: int | None = None
     stage: Annotated[Stage | None, AfterValidator(_not_null("Choose a stage"))] = None
     value: Annotated[Dollars | None, AfterValidator(_not_null("Enter a value"))] = None
-    probability: Annotated[Probability | None, AfterValidator(_not_null("Enter a probability"))] = None
+    probability: Annotated[Probability | None, AfterValidator(_not_null("Enter a probability"))] = (
+        None
+    )
     close_date: date | None = None
 
 
@@ -246,7 +253,9 @@ class ActivityCreate(InModel):
 class ActivityUpdate(InModel):
     type: Annotated[ActivityType | None, AfterValidator(_not_null("Choose a type"))] = None
     description: Description = None
-    occurred_at: Annotated[AwareDatetime | None, AfterValidator(_not_null("Enter a date and time"))] = None
+    occurred_at: Annotated[
+        AwareDatetime | None, AfterValidator(_not_null("Enter a date and time"))
+    ] = None
     follow_up_date: date | None = None
     done: Annotated[bool | None, AfterValidator(_not_null("Choose done or not done"))] = None
 
@@ -269,7 +278,9 @@ class ActivityOut(BaseModel):
 
 class StageChangeUpdate(InModel):
     description: Description = None
-    changed_at: Annotated[AwareDatetime | None, AfterValidator(_not_null("Enter a date and time"))] = None
+    changed_at: Annotated[
+        AwareDatetime | None, AfterValidator(_not_null("Enter a date and time"))
+    ] = None
 
 
 class StageChangeOut(BaseModel):
@@ -380,4 +391,6 @@ def field_error(field: str, message: str):
     """A 422 error for one field of the request body, in FastAPI's usual shape."""
     from fastapi.exceptions import RequestValidationError
 
-    return RequestValidationError([{"type": "value_error", "loc": ("body", field), "msg": message, "input": None}])
+    return RequestValidationError(
+        [{"type": "value_error", "loc": ("body", field), "msg": message, "input": None}]
+    )

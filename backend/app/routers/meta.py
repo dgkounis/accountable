@@ -13,9 +13,16 @@ def get_meta() -> Meta:
     return Meta(
         today=clock.today(),
         stages=[
-            StageInfo(key=s, label=rules.STAGE_LABELS[s], probability=rules.USUAL_PROBABILITY[s], open=rules.is_open(s))
+            StageInfo(
+                key=s,
+                label=rules.STAGE_LABELS[s],
+                probability=rules.USUAL_PROBABILITY[s],
+                open=rules.is_open(s),
+            )
             for s in rules.STAGES
         ],
         statuses=[Choice(key=s, label=rules.STATUS_LABELS[s]) for s in rules.STATUSES],
-        activity_types=[Choice(key=t, label=rules.ACTIVITY_TYPE_LABELS[t]) for t in rules.ACTIVITY_TYPES],
+        activity_types=[
+            Choice(key=t, label=rules.ACTIVITY_TYPE_LABELS[t]) for t in rules.ACTIVITY_TYPES
+        ],
     )

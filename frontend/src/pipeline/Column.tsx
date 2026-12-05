@@ -11,8 +11,18 @@ import { DealCard } from "./DealCard";
 
 export const columnId = (stage: Stage) => `column:${stage}`;
 
-function SortableCard({ deal, today, onOpen }: { deal: Deal; today: string; onOpen: (deal: Deal) => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id });
+function SortableCard({
+  deal,
+  today,
+  onOpen,
+}: {
+  deal: Deal;
+  today: string;
+  onOpen: (deal: Deal) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: deal.id,
+  });
   return (
     <DealCard
       deal={deal}
@@ -21,7 +31,8 @@ function SortableCard({ deal, today, onOpen }: { deal: Deal; today: string; onOp
       onOpen={onOpen}
       innerRef={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      dragProps={{ ...attributes, ...listeners }}
+      dragAttributes={attributes}
+      dragListeners={listeners}
     />
   );
 }
@@ -74,7 +85,10 @@ export function Column({
           </span>
           {open ? (
             <span className="muted">
-              Exp. <span className="mono" data-testid="column-expected">{money(totals.expected)}</span>
+              Exp.{" "}
+              <span className="mono" data-testid="column-expected">
+                {money(totals.expected)}
+              </span>
             </span>
           ) : (
             <span className="muted">Last 90 days</span>
@@ -85,7 +99,9 @@ export function Column({
         <div className="column-cards">
           {ids.map((id) => {
             const deal = byId.get(id);
-            return deal ? <SortableCard key={id} deal={deal} today={today} onOpen={onOpen} /> : null;
+            return deal ? (
+              <SortableCard key={id} deal={deal} today={today} onOpen={onOpen} />
+            ) : null;
           })}
         </div>
       </SortableContext>

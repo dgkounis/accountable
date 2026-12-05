@@ -1,9 +1,9 @@
 """Tables (D2), the UTC date-time type, the engine and the connection dependency."""
 
 from collections.abc import Iterator
-from typing import Annotated
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import Depends, Request
 from sqlalchemy import (
@@ -24,6 +24,7 @@ from sqlalchemy import (
     TypeDecorator,
     create_engine,
     event,
+    insert,
 )
 from sqlalchemy.engine import make_url
 
@@ -75,7 +76,13 @@ metadata = MetaData(
 def _timestamps() -> list[Column]:
     return [
         Column("created_at", UTCDateTime(), nullable=False, default=lambda: clock.now()),
-        Column("updated_at", UTCDateTime(), nullable=False, default=lambda: clock.now(), onupdate=lambda: clock.now()),
+        Column(
+            "updated_at",
+            UTCDateTime(),
+            nullable=False,
+            default=lambda: clock.now(),
+            onupdate=lambda: clock.now(),
+        ),
     ]
 
 
@@ -209,6 +216,11 @@ def get_conn(request: Request) -> Iterator[Connection]:
 # scope="function" commits before the response is sent, so a request made straight
 # after a save always sees it.
 Conn = Annotated[Connection, Depends(get_conn, scope="function")]
+
+
+def insert_row(conn: Connection, table: Table, **values: object) -> int:
+    """Insert one row and return its new id."""
+    return conn.execute(insert(table).values(**values).returning(table.c.id)).scalar_one()
 
 
 def utc(value: datetime) -> datetime:

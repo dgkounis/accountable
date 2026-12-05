@@ -5,7 +5,10 @@ import { stageInfo, statusInfo } from "../lib/stages";
 export function StageChip({ stage }: { stage: Stage }) {
   const s = stageInfo(stage);
   return (
-    <span className="chip" style={{ background: `color-mix(in srgb, ${s.color} 22%, white)`, color: s.text }}>
+    <span
+      className="chip"
+      style={{ background: `color-mix(in srgb, ${s.color} 22%, white)`, color: s.text }}
+    >
       {s.label}
     </span>
   );
@@ -14,7 +17,10 @@ export function StageChip({ stage }: { stage: Stage }) {
 export function StatusChip({ status }: { status: Status }) {
   const s = statusInfo(status);
   return (
-    <span className="chip" style={{ background: `color-mix(in srgb, ${s.color} 18%, white)`, color: s.text }}>
+    <span
+      className="chip"
+      style={{ background: `color-mix(in srgb, ${s.color} 18%, white)`, color: s.text }}
+    >
       {s.label}
     </span>
   );

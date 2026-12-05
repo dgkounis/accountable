@@ -77,7 +77,12 @@ export function Timeline({
             const followUp = !isStage && entry.follow_up_date ? entry.follow_up_date : null;
             const overdue = followUp !== null && !entry.done && isOverdue(followUp, today);
             return (
-              <article className="entry" key={`${entry.kind}-${entry.id}`} data-testid="timeline-entry" data-kind={entry.kind}>
+              <article
+                className="entry"
+                key={`${entry.kind}-${entry.id}`}
+                data-testid="timeline-entry"
+                data-kind={entry.kind}
+              >
                 <div className={`entry-icon${isStage ? " stage" : ""}`}>
                   <ActivityIcon type={isStage ? "stage_change" : (entry.type ?? "note")} />
                 </div>
@@ -91,14 +96,21 @@ export function Timeline({
                       </Link>
                     ))}
                     {followUp && (
-                      <span className={`due${overdue ? " overdue" : ""}${entry.done ? " done" : ""}`}>
+                      <span
+                        className={`due${overdue ? " overdue" : ""}${entry.done ? " done" : ""}`}
+                      >
                         <CalendarClock size={12} aria-hidden="true" />
                         {dueLabel(followUp, today)}
                       </span>
                     )}
                     {followUp && (
-                      <label className="entry-done">
-                        <DoneCheckbox activityId={entry.id} done={entry.done ?? false} label={entry.description} />
+                      <label className="entry-done" htmlFor={`done-${entry.id}`}>
+                        <DoneCheckbox
+                          id={`done-${entry.id}`}
+                          activityId={entry.id}
+                          done={entry.done ?? false}
+                          label={entry.description}
+                        />
                         Done
                       </label>
                     )}

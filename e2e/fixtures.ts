@@ -24,16 +24,15 @@ function isLocal(url: string): boolean {
  * Every test fails if the browser console shows an error or the page asks for
  * anything outside localhost. The database is reset before each test file.
  */
-export const test = base.extend<{ guard: void; allowConsoleError: (pattern: RegExp) => void }>({
-  allowConsoleError: [
-    async ({}, use) => {
-      allowed.length = 0;
-      await use((pattern: RegExp) => allowed.push(pattern));
-    },
-    { scope: "test" },
-  ],
+/** Let the current test's browser console show errors matching `pattern`. */
+export function allowConsoleError(pattern: RegExp): void {
+  allowed.push(pattern);
+}
+
+export const test = base.extend<{ guard: void }>({
   guard: [
-    async ({ page, allowConsoleError: _allow }, use, testInfo) => {
+    async ({ page }, use, testInfo) => {
+      allowed.length = 0;
       if (testInfo.file !== lastFile) {
         resetDatabase();
         lastFile = testInfo.file;

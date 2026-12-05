@@ -37,8 +37,13 @@ export function Deals() {
         const d = row.original;
         if (!d.close_date) return <span className="muted">No date</span>;
         return (
-          <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }} data-late={d.is_late || undefined}>
-            <span className={`mono${d.is_late ? " late-text" : ""}`}>{shortDate(d.close_date, today, true)}</span>
+          <span
+            style={{ display: "inline-flex", gap: 8, alignItems: "center" }}
+            data-late={d.is_late || undefined}
+          >
+            <span className={`mono${d.is_late ? " late-text" : ""}`}>
+              {shortDate(d.close_date, today, true)}
+            </span>
             {d.is_late && <LateTag />}
           </span>
         );
@@ -121,7 +126,9 @@ export function Deals() {
         <RowActions
           label={row.original.name}
           onEdit={() => setEditing(row.original)}
-          onDelete={() => setDeleting({ kind: "deals", id: row.original.id, name: row.original.name })}
+          onDelete={() =>
+            setDeleting({ kind: "deals", id: row.original.id, name: row.original.name })
+          }
         />
       ),
     },

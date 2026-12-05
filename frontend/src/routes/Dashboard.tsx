@@ -25,7 +25,8 @@ const SHOWN_PER_GROUP = 4;
 export function summaryLine(open: number, late: number): string {
   const deals = `${countInWords(open)} open ${open === 1 ? "deal" : "deals"}`;
   if (late === 0) return `${deals}.`;
-  if (late === open) return open === 1 ? `${deals}, and it's running late.` : `${deals}, all of them running late.`;
+  if (late === open)
+    return open === 1 ? `${deals}, and it's running late.` : `${deals}, all of them running late.`;
   return `${deals}, ${countInWords(late).toLowerCase()} of them running late.`;
 }
 
@@ -53,13 +54,24 @@ export function countChange(now: number, before: number): Change {
 
 export function winRateChange(now: number | null, before: number | null): Change {
   if (now === null) return { text: "", rest: "No deals closed in the last 12 months", down: false };
-  if (before === null) return { text: "", rest: "No deals closed in the previous 12 months", down: false };
+  if (before === null)
+    return { text: "", rest: "No deals closed in the previous 12 months", down: false };
   const pts = Math.round(now - before);
   if (pts === 0) return { text: "", rest: "The same as the previous 12 months", down: false };
   return { text: `${pts > 0 ? "+" : "−"}${Math.abs(pts)} pts`, rest: VS, down: pts < 0 };
 }
 
-function Kpi({ label, figure, change, testId }: { label: string; figure: string; change: Change; testId: string }) {
+function Kpi({
+  label,
+  figure,
+  change,
+  testId,
+}: {
+  label: string;
+  figure: string;
+  change: Change;
+  testId: string;
+}) {
   return (
     <div className="kpi">
       <div className="label">{label}</div>
@@ -74,8 +86,20 @@ function Kpi({ label, figure, change, testId }: { label: string; figure: string;
   );
 }
 
-function FollowUpRow({ item, today, overdue }: { item: FollowUp; today: string; overdue: boolean }) {
-  const link = item.deal ? { to: `/deals/${item.deal.id}`, name: item.deal.name } : item.contact ? { to: `/contacts/${item.contact.id}`, name: item.contact.name } : null;
+function FollowUpRow({
+  item,
+  today,
+  overdue,
+}: {
+  item: FollowUp;
+  today: string;
+  overdue: boolean;
+}) {
+  const link = item.deal
+    ? { to: `/deals/${item.deal.id}`, name: item.deal.name }
+    : item.contact
+      ? { to: `/contacts/${item.contact.id}`, name: item.contact.name }
+      : null;
   return (
     <li className={`follow-up${overdue ? " overdue" : ""}`} data-testid="follow-up">
       <DoneCheckbox activityId={item.id} done={false} label={item.description} />
@@ -88,12 +112,26 @@ function FollowUpRow({ item, today, overdue }: { item: FollowUp; today: string; 
           </div>
         )}
       </div>
-      <span className={`follow-up-due${overdue ? " late-text" : ""}`}>{dueLabel(item.follow_up_date, today)}</span>
+      <span className={`follow-up-due${overdue ? " late-text" : ""}`}>
+        {dueLabel(item.follow_up_date, today)}
+      </span>
     </li>
   );
 }
 
-function FollowUpGroup({ title, items, today, overdue, limit }: { title: string; items: FollowUp[]; today: string; overdue: boolean; limit?: number }) {
+function FollowUpGroup({
+  title,
+  items,
+  today,
+  overdue,
+  limit,
+}: {
+  title: string;
+  items: FollowUp[];
+  today: string;
+  overdue: boolean;
+  limit?: number;
+}) {
   if (items.length === 0) return null;
   return (
     <div className="follow-up-group" data-testid={overdue ? "overdue" : "coming-up"}>
@@ -123,8 +161,20 @@ export function FollowUps({ data }: { data: DashboardData }) {
         <Empty>Nothing due this week.</Empty>
       ) : (
         <>
-          <FollowUpGroup title="Overdue" items={overdue} today={data.today} overdue limit={SHOWN_PER_GROUP} />
-          <FollowUpGroup title="Coming up" items={coming_up} today={data.today} overdue={false} limit={SHOWN_PER_GROUP} />
+          <FollowUpGroup
+            title="Overdue"
+            items={overdue}
+            today={data.today}
+            overdue
+            limit={SHOWN_PER_GROUP}
+          />
+          <FollowUpGroup
+            title="Coming up"
+            items={coming_up}
+            today={data.today}
+            overdue={false}
+            limit={SHOWN_PER_GROUP}
+          />
           <button type="button" className="view-all" onClick={() => setOpen(true)}>
             View all {plural(total, "follow-up")}
           </button>
@@ -150,7 +200,11 @@ export function FollowUps({ data }: { data: DashboardData }) {
 
 function RecentEntry({ entry }: { entry: TimelineEntry }) {
   const isStage = entry.kind === "stage_change";
-  const link = entry.deal ? { to: `/deals/${entry.deal.id}`, name: entry.deal.name } : entry.contact ? { to: `/contacts/${entry.contact.id}`, name: entry.contact.name } : null;
+  const link = entry.deal
+    ? { to: `/deals/${entry.deal.id}`, name: entry.deal.name }
+    : entry.contact
+      ? { to: `/contacts/${entry.contact.id}`, name: entry.contact.name }
+      : null;
   return (
     <li className="recent" data-testid="recent-entry">
       <div className={`entry-icon${isStage ? " stage" : ""}`}>
@@ -192,9 +246,24 @@ export function Dashboard() {
         <div className="span-8 col dash-main">
           <Panel label="Revenue won">
             <div className="kpis">
-              <Kpi label="Revenue won, last 12 months" figure={money(d.revenue_won)} change={revenueChange(d.revenue_won, d.revenue_won_previous)} testId="kpi-revenue" />
-              <Kpi label="Deals won" figure={String(d.deals_won)} change={countChange(d.deals_won, d.deals_won_previous)} testId="kpi-deals-won" />
-              <Kpi label="Win rate" figure={d.win_rate === null ? "None" : percent(d.win_rate)} change={winRateChange(d.win_rate, d.win_rate_previous)} testId="kpi-win-rate" />
+              <Kpi
+                label="Revenue won, last 12 months"
+                figure={money(d.revenue_won)}
+                change={revenueChange(d.revenue_won, d.revenue_won_previous)}
+                testId="kpi-revenue"
+              />
+              <Kpi
+                label="Deals won"
+                figure={String(d.deals_won)}
+                change={countChange(d.deals_won, d.deals_won_previous)}
+                testId="kpi-deals-won"
+              />
+              <Kpi
+                label="Win rate"
+                figure={d.win_rate === null ? "None" : percent(d.win_rate)}
+                change={winRateChange(d.win_rate, d.win_rate_previous)}
+                testId="kpi-win-rate"
+              />
             </div>
             <div className="label" style={{ margin: "22px 0 8px" }}>
               Revenue won by month, {years}
@@ -209,11 +278,15 @@ export function Dashboard() {
               <div className="pipeline-figures">
                 <div>
                   <div className="label">Total value</div>
-                  <div className="figure lg" data-testid="open-value">{money(d.open_value)}</div>
+                  <div className="figure lg" data-testid="open-value">
+                    {money(d.open_value)}
+                  </div>
                 </div>
                 <div>
                   <div className="label">Expected revenue</div>
-                  <div className="figure lg" data-testid="expected-revenue">{money(d.expected_revenue)}</div>
+                  <div className="figure lg" data-testid="expected-revenue">
+                    {money(d.expected_revenue)}
+                  </div>
                 </div>
               </div>
             }
@@ -222,35 +295,35 @@ export function Dashboard() {
               <Empty>No open deals. Add a deal to start your pipeline.</Empty>
             ) : (
               <>
-            <StageRibbon values={ribbon} />
-            <div className="table-scroll">
-            <table className="stage-table">
-              <thead>
-                <tr>
-                  <th>Stage</th>
-                  <th className="num">Deals</th>
-                  <th className="num">Usual probability</th>
-                  <th className="num">Value</th>
-                  <th className="num">Expected revenue</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.pipeline.map((p) => (
-                  <tr key={p.stage} data-stage={p.stage}>
-                    <td>
-                      <span className="stage-name">
-                        <StageDot stage={p.stage} /> {stageInfo(p.stage).label}
-                      </span>
-                    </td>
-                    <td className="num mono">{p.count}</td>
-                    <td className="num mono">{p.usual_probability}%</td>
-                    <td className="num mono">{money(p.value)}</td>
-                    <td className="num mono">{money(p.expected_revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
+                <StageRibbon values={ribbon} />
+                <div className="table-scroll">
+                  <table className="stage-table">
+                    <thead>
+                      <tr>
+                        <th>Stage</th>
+                        <th className="num">Deals</th>
+                        <th className="num">Usual probability</th>
+                        <th className="num">Value</th>
+                        <th className="num">Expected revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.pipeline.map((p) => (
+                        <tr key={p.stage} data-stage={p.stage}>
+                          <td>
+                            <span className="stage-name">
+                              <StageDot stage={p.stage} /> {stageInfo(p.stage).label}
+                            </span>
+                          </td>
+                          <td className="num mono">{p.count}</td>
+                          <td className="num mono">{p.usual_probability}%</td>
+                          <td className="num mono">{money(p.value)}</td>
+                          <td className="num mono">{money(p.expected_revenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </>
             )}
           </Panel>
@@ -260,7 +333,11 @@ export function Dashboard() {
           <FollowUps data={d} />
         </div>
 
-        <Panel title="Sales funnel" subtitle="Value that reached each stage, and the share carried on" className="span-5 dash-funnel">
+        <Panel
+          title="Sales funnel"
+          subtitle="Value that reached each stage, and the share carried on"
+          className="span-5 dash-funnel"
+        >
           {d.funnel.every((step) => step.count === 0) ? (
             <Empty>No deals yet. The funnel fills in as deals move through the stages.</Empty>
           ) : (
@@ -285,4 +362,3 @@ export function Dashboard() {
     </>
   );
 }
-

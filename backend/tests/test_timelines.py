@@ -21,7 +21,9 @@ def test_r12_deal_timeline_newest_first(client):
     assert times == sorted(times, reverse=True)
     assert summary(timeline)[0] == ("stage_change", "Moved from Proposal to Negotiation")
     assert ("activity", "Newer") in summary(timeline) and ("activity", "Older") in summary(timeline)
-    assert summary(timeline).index(("activity", "Newer")) < summary(timeline).index(("activity", "Older"))
+    assert summary(timeline).index(("activity", "Newer")) < summary(timeline).index(
+        ("activity", "Older")
+    )
     assert all(e["deal"]["name"] == "Fleet tracking rollout" for e in timeline)
 
 
@@ -44,7 +46,9 @@ def test_r12_contact_timeline_includes_their_deals_and_follows_main_contact(clie
     assert deal_entry["contact"] is None
 
     client.patch(f"/api/deals/{deal['id']}", json={"contact_id": tomas["id"]})
-    assert [d for _, d in summary(client.get(f"/api/contacts/{priya['id']}/timeline").json())] == ["On Priya"]
+    assert [d for _, d in summary(client.get(f"/api/contacts/{priya['id']}/timeline").json())] == [
+        "On Priya"
+    ]
     assert {d for _, d in summary(client.get(f"/api/contacts/{tomas['id']}/timeline").json())} == {
         "On the deal",
         "Created at New",
@@ -59,10 +63,14 @@ def test_r12_organization_timeline_combines_contacts_and_deals_without_duplicate
     own_deal = make_deal(client, name="Own deal", organization_id=org["id"], contact_id=priya["id"])
     # A deal with no organization whose main contact works at the organization
     contact_deal = make_deal(client, name="Priya's deal", contact_id=priya["id"])
-    unrelated = make_deal(client, name="Unrelated", organization_id=other_org["id"], contact_id=outsider["id"])
+    unrelated = make_deal(
+        client, name="Unrelated", organization_id=other_org["id"], contact_id=outsider["id"]
+    )
     make_activity(client, contact_id=priya["id"], description="On Priya", occurred_at=at(1))
     make_activity(client, deal_id=own_deal["id"], description="On own deal", occurred_at=at(2))
-    make_activity(client, deal_id=contact_deal["id"], description="On Priya's deal", occurred_at=at(3))
+    make_activity(
+        client, deal_id=contact_deal["id"], description="On Priya's deal", occurred_at=at(3)
+    )
     make_activity(client, contact_id=outsider["id"], description="On outsider", occurred_at=at(4))
     make_activity(client, deal_id=unrelated["id"], description="On unrelated", occurred_at=at(5))
 
@@ -70,7 +78,9 @@ def test_r12_organization_timeline_combines_contacts_and_deals_without_duplicate
     keys = [(e["kind"], e["id"]) for e in timeline]
     assert len(keys) == len(set(keys)), "no duplicates"
     descriptions = [e["description"] for e in timeline]
-    assert sorted(descriptions) == sorted(["On Priya", "On own deal", "On Priya's deal", "Created at New", "Created at New"])
+    assert sorted(descriptions) == sorted(
+        ["On Priya", "On own deal", "On Priya's deal", "Created at New", "Created at New"]
+    )
     times = [e["at"] for e in timeline]
     assert times == sorted(times, reverse=True)
 

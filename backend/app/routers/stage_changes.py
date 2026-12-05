@@ -13,18 +13,24 @@ router = APIRouter(prefix="/api/stage-changes", tags=["stage changes"])
 
 
 def _get_out(conn: Connection, stage_change_id: int) -> StageChangeOut:
-    row = conn.execute(select(stage_changes).where(stage_changes.c.id == stage_change_id)).one_or_none()
+    row = conn.execute(
+        select(stage_changes).where(stage_changes.c.id == stage_change_id)
+    ).one_or_none()
     if row is None:
         raise HTTPException(404, "Stage change not found")
     return StageChangeOut.model_validate(row._asdict())
 
 
 @router.patch("/{stage_change_id}")
-def update_stage_change(stage_change_id: int, body: StageChangeUpdate, conn: Conn) -> StageChangeOut:
+def update_stage_change(
+    stage_change_id: int, body: StageChangeUpdate, conn: Conn
+) -> StageChangeOut:
     _get_out(conn, stage_change_id)
     data = body.model_dump(exclude_unset=True)
     if data:
-        conn.execute(update(stage_changes).where(stage_changes.c.id == stage_change_id).values(**data))
+        conn.execute(
+            update(stage_changes).where(stage_changes.c.id == stage_change_id).values(**data)
+        )
     return _get_out(conn, stage_change_id)
 
 

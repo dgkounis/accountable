@@ -8,6 +8,21 @@ import { contactSchema, type ContactValues } from "../lib/schemas";
 import { STATUSES } from "../lib/stages";
 import { showSaveError } from "./serverErrors";
 
+const FIELDS = ["name", "email", "phone", "job_title", "organization_id", "status"];
+
+/** The form's starting values: the contact's own, or blank with the given organization. */
+function contactDefaults(contact?: Contact, initialOrganizationId?: number): ContactValues {
+  const orgId = contact ? contact.organization_id : initialOrganizationId;
+  return {
+    name: contact?.name ?? "",
+    email: contact?.email ?? "",
+    phone: contact?.phone ?? "",
+    job_title: contact?.job_title ?? "",
+    organization_id: orgId ? String(orgId) : "",
+    status: contact?.status ?? "lead",
+  };
+}
+
 export function ContactForm({
   open,
   onClose,
@@ -23,17 +38,9 @@ export function ContactForm({
 }) {
   const save = useSaveContact();
   const organizations = useOrganizations();
-  const orgId = contact ? contact.organization_id : initialOrganizationId;
   const form = useForm<ContactValues, unknown, ReturnType<typeof contactSchema.parse>>({
     resolver: zodResolver(contactSchema),
-    defaultValues: {
-      name: contact?.name ?? "",
-      email: contact?.email ?? "",
-      phone: contact?.phone ?? "",
-      job_title: contact?.job_title ?? "",
-      organization_id: orgId ? String(orgId) : "",
-      status: contact?.status ?? "lead",
-    },
+    defaultValues: contactDefaults(contact, initialOrganizationId),
   });
   const { register, handleSubmit, setError, formState } = form;
   const errors = formState.errors;
@@ -47,8 +54,7 @@ export function ContactForm({
           onClose();
           onSaved?.(saved);
         },
-        onError: (error) =>
-          showSaveError(error, setError, ["name", "email", "phone", "job_title", "organization_id", "status"]),
+        onError: (error) => showSaveError(error, setError, FIELDS),
       },
     ),
   );
@@ -61,13 +67,20 @@ export function ContactForm({
       submitLabel={contact ? "Save" : "Add contact"}
       busy={save.isPending}
       onSubmit={onSubmit}
+      initialFocus="contact-name"
     >
       <Field label="Name" htmlFor="contact-name" error={errors.name?.message}>
-        <input id="contact-name" className="input" autoFocus autoComplete="off" {...register("name")} />
+        <input id="contact-name" className="input" autoComplete="off" {...register("name")} />
       </Field>
       <div className="form-row">
         <Field label="Email" htmlFor="contact-email" error={errors.email?.message}>
-          <input id="contact-email" className="input" type="email" autoComplete="off" {...register("email")} />
+          <input
+            id="contact-email"
+            className="input"
+            type="email"
+            autoComplete="off"
+            {...register("email")}
+          />
         </Field>
         <Field label="Phone" htmlFor="contact-phone" error={errors.phone?.message}>
           <input id="contact-phone" className="input" autoComplete="off" {...register("phone")} />

@@ -12,13 +12,22 @@ export function isValidWebsite(value: string): boolean {
   try {
     const url = new URL(value);
     const host = url.hostname;
-    return (url.protocol === "http:" || url.protocol === "https:") && host.includes(".") && !host.startsWith(".") && !host.endsWith(".");
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      host.includes(".") &&
+      !host.startsWith(".") &&
+      !host.endsWith(".")
+    );
   } catch {
     return false;
   }
 }
 
-const name = z.string().trim().min(1, "Enter a name").max(NAME_MAX, `Use ${NAME_MAX} characters or fewer`);
+const name = z
+  .string()
+  .trim()
+  .min(1, "Enter a name")
+  .max(NAME_MAX, `Use ${NAME_MAX} characters or fewer`);
 const optionalText = z.string().trim().transform(emptyToNull);
 const optionalId = z.string().transform((v) => (v === "" ? null : Number(v)));
 const optionalDate = z
@@ -31,7 +40,10 @@ export const organizationSchema = z.object({
   website: z
     .string()
     .trim()
-    .refine((v) => v === "" || isValidWebsite(v), "Enter a web address starting with http:// or https://")
+    .refine(
+      (v) => v === "" || isValidWebsite(v),
+      "Enter a web address starting with http:// or https://",
+    )
     .transform(emptyToNull),
   industry: optionalText,
   notes: optionalText,
@@ -75,7 +87,11 @@ export const dealSchema = z
   })
   .superRefine((deal, ctx) => {
     if ((deal.stage === "won" || deal.stage === "lost") && !deal.close_date) {
-      ctx.addIssue({ code: "custom", path: ["close_date"], message: "Enter a close date for a won or lost deal" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["close_date"],
+        message: "Enter a close date for a won or lost deal",
+      });
     }
   });
 
@@ -106,7 +122,10 @@ export type ActivityValues = z.input<typeof activitySchema>;
 export type StageChangeValues = z.input<typeof stageChangeSchema>;
 
 /** The first error for each field, for tests and messages. */
-export function fieldErrors(result: { success: boolean; error?: z.ZodError }): Record<string, string> {
+export function fieldErrors(result: {
+  success: boolean;
+  error?: z.ZodError;
+}): Record<string, string> {
   const out: Record<string, string> = {};
   for (const issue of result.error?.issues ?? []) {
     const key = String(issue.path[0]);

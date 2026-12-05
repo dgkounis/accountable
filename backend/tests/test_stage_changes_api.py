@@ -4,7 +4,11 @@ from backend.tests.helpers import errors_by_field, make_deal
 
 
 def entries(client, deal_id):
-    return [e for e in client.get(f"/api/deals/{deal_id}/timeline").json() if e["kind"] == "stage_change"]
+    return [
+        e
+        for e in client.get(f"/api/deals/{deal_id}/timeline").json()
+        if e["kind"] == "stage_change"
+    ]
 
 
 def test_r5_wording_and_time_can_be_edited(client):
@@ -12,7 +16,10 @@ def test_r5_wording_and_time_can_be_edited(client):
     entry = entries(client, deal["id"])[0]
     response = client.patch(
         f"/api/stage-changes/{entry['id']}",
-        json={"description": "Created after the trade show", "changed_at": "2026-11-20T16:00:00+01:00"},
+        json={
+            "description": "Created after the trade show",
+            "changed_at": "2026-11-20T16:00:00+01:00",
+        },
     )
     assert response.status_code == 200
     assert response.json()["description"] == "Created after the trade show"
@@ -26,7 +33,9 @@ def test_concern4_stages_cannot_be_edited(client):
     response = client.patch(f"/api/stage-changes/{entry['id']}", json={"to_stage": "won"})
     assert response.status_code == 422
     assert entries(client, deal["id"])[0]["to_stage"] == "new"
-    assert "description" in errors_by_field(client.patch(f"/api/stage-changes/{entry['id']}", json={"description": " "}))
+    assert "description" in errors_by_field(
+        client.patch(f"/api/stage-changes/{entry['id']}", json={"description": " "})
+    )
 
 
 def test_concern4_deleting_an_entry_leaves_the_deal_and_funnel_unchanged(client):

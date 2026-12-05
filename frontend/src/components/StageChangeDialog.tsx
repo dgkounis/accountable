@@ -9,7 +9,13 @@ import { stageChangeSchema, type StageChangeValues } from "../lib/schemas";
 import { Field, FormDialog } from "./FormDialog";
 
 /** A smaller dialog for a stage-change entry: only its wording and time can change (concern 4). */
-export function StageChangeDialog({ entry, onClose }: { entry: TimelineEntry; onClose: () => void }) {
+export function StageChangeDialog({
+  entry,
+  onClose,
+}: {
+  entry: TimelineEntry;
+  onClose: () => void;
+}) {
   const save = useSaveStageChange();
   const form = useForm<StageChangeValues, unknown, ReturnType<typeof stageChangeSchema.parse>>({
     resolver: zodResolver(stageChangeSchema),
@@ -19,7 +25,10 @@ export function StageChangeDialog({ entry, onClose }: { entry: TimelineEntry; on
   // The time is sent only if it was changed, so editing the wording keeps the exact time.
   const onSubmit = handleSubmit(({ changed_at, ...rest }) =>
     save.mutate(
-      { id: entry.id, body: getValues("changed_at") === toLocalInput(entry.at) ? rest : { ...rest, changed_at } },
+      {
+        id: entry.id,
+        body: getValues("changed_at") === toLocalInput(entry.at) ? rest : { ...rest, changed_at },
+      },
       {
         onSuccess: () => {
           toast.success("Stage change saved");
@@ -38,12 +47,26 @@ export function StageChangeDialog({ entry, onClose }: { entry: TimelineEntry; on
       description="The stages themselves can't change, because they record a move that happened."
       busy={save.isPending}
       onSubmit={onSubmit}
+      initialFocus="stage-change-description"
     >
-      <Field label="Wording" htmlFor="stage-change-description" error={formState.errors.description?.message}>
-        <input id="stage-change-description" className="input" autoFocus {...register("description")} />
+      <Field
+        label="Wording"
+        htmlFor="stage-change-description"
+        error={formState.errors.description?.message}
+      >
+        <input id="stage-change-description" className="input" {...register("description")} />
       </Field>
-      <Field label="Date and time" htmlFor="stage-change-when" error={formState.errors.changed_at?.message}>
-        <input id="stage-change-when" className="input mono" type="datetime-local" {...register("changed_at")} />
+      <Field
+        label="Date and time"
+        htmlFor="stage-change-when"
+        error={formState.errors.changed_at?.message}
+      >
+        <input
+          id="stage-change-when"
+          className="input mono"
+          type="datetime-local"
+          {...register("changed_at")}
+        />
       </Field>
     </FormDialog>
   );

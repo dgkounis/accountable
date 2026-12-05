@@ -10,13 +10,32 @@
     "seed": "uv run python -m backend.app.seed",
     "load:many": "uv run python -m backend.app.load_many",
     "test": "concurrently --max-processes 1 --success all --names backend,frontend,e2e --prefix-colors cyan,green,magenta \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
-    "test:backend": "uv run pytest",
+    "test:backend": "uv run pytest --cov",
     "test:frontend": "npm run test -w frontend",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "format": "prettier --write frontend e2e eslint.config.js && uv run ruff format",
+    "check": "concurrently --max-processes 1 --success all --names quick,e2e --prefix-colors blue,magenta \"npm:check:quick\" \"npm:test:e2e\"",
+    "check:quick": "concurrently --max-processes 1 --success all --names secrets,prettier,eslint,tsc,ruff-format,ruff,ty,backend,frontend --prefix-colors red,yellow,yellow,yellow,cyan,cyan,cyan,cyan,green \"npm:check:secrets\" \"npm:check:prettier\" \"npm:check:eslint\" \"npm:check:tsc\" \"npm:check:ruff-format\" \"npm:check:ruff\" \"npm:check:ty\" \"npm:test:backend\" \"npm:test:frontend\"",
+    "check:secrets": "gitleaks git --log-opts=--all --redact --no-banner && gitleaks dir . --redact --no-banner",
+    "check:prettier": "prettier --check frontend e2e eslint.config.js",
+    "check:eslint": "eslint --max-warnings 0 .",
+    "check:tsc": "tsc -b frontend e2e",
+    "check:ruff-format": "uv run ruff format --check",
+    "check:ruff": "uv run ruff check",
+    "check:ty": "uv run ty check",
     "api:types": "uv run python -m backend.app.main > frontend/src/api/openapi.json && npm run api:types -w frontend"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
-    "concurrently": "^10.1.0"
+    "concurrently": "^10.1.0",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.74.0"
   }
 }

@@ -1,10 +1,10 @@
 """Contact endpoints (D3)."""
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
+from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 
 from backend.app import clock
-from backend.app.db import Conn, activities, contacts, deals, organizations
+from backend.app.db import Conn, activities, contacts, deals, insert_row, organizations
 from backend.app.routers.deals import list_deals
 from backend.app.schemas import (
     ContactCreate,
@@ -54,7 +54,9 @@ def _get_contact_out(conn: Connection, contact_id: int) -> ContactOut:
 
 def _check_organization(conn: Connection, data: dict) -> None:
     if data.get("organization_id") is not None:
-        found = conn.execute(select(organizations.c.id).where(organizations.c.id == data["organization_id"])).first()
+        found = conn.execute(
+            select(organizations.c.id).where(organizations.c.id == data["organization_id"])
+        ).first()
         if found is None:
             raise field_error("organization_id", "Choose an organization that exists")
 
@@ -69,14 +71,16 @@ def create_contact(body: ContactCreate, conn: Conn) -> ContactOut:
     data = body.model_dump()
     _check_organization(conn, data)
     now = clock.now()
-    new_id = conn.execute(insert(contacts).values(**data, created_at=now, updated_at=now)).inserted_primary_key[0]
+    new_id = insert_row(conn, contacts, **data, created_at=now, updated_at=now)
     return _get_contact_out(conn, new_id)
 
 
 @router.get("/{contact_id}")
 def get_contact(contact_id: int, conn: Conn) -> ContactDetail:
     base = _get_contact_out(conn, contact_id)
-    return ContactDetail(**base.model_dump(), deals=list_deals(conn, deals.c.contact_id == contact_id))
+    return ContactDetail(
+        **base.model_dump(), deals=list_deals(conn, deals.c.contact_id == contact_id)
+    )
 
 
 @router.patch("/{contact_id}")

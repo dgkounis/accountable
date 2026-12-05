@@ -20,6 +20,7 @@ from backend.app.db import (
     contacts,
     create_db_engine,
     deals,
+    insert_row,
     organizations,
     stage_changes,
     upgrade_database,
@@ -29,21 +30,76 @@ RANDOM_SEED = 20261203
 
 # name, industry, website, notes
 ORGANIZATIONS = [
-    ("Saltmarsh Hotels", "Hospitality", "https://saltmarsh-hotels.example", "Group of 9 coastal hotels. Reviews suppliers each January."),
-    ("Corvid Financial", "Financial services", "https://corvidfinancial.example", "Regional wealth manager. Strict security review for every new tool."),
+    (
+        "Saltmarsh Hotels",
+        "Hospitality",
+        "https://saltmarsh-hotels.example",
+        "Group of 9 coastal hotels. Reviews suppliers each January.",
+    ),
+    (
+        "Corvid Financial",
+        "Financial services",
+        "https://corvidfinancial.example",
+        "Regional wealth manager. Strict security review for every new tool.",
+    ),
     ("Pennant Foods", "Food and beverage", "https://pennantfoods.example", None),
-    ("Tidewater Energy", "Energy", "https://tidewaterenergy.example", "Utility serving three counties. Long buying cycles."),
-    ("Westbrook College", "Education", "https://westbrook.example", "Budget year starts in September."),
+    (
+        "Tidewater Energy",
+        "Energy",
+        "https://tidewaterenergy.example",
+        "Utility serving three counties. Long buying cycles.",
+    ),
+    (
+        "Westbrook College",
+        "Education",
+        "https://westbrook.example",
+        "Budget year starts in September.",
+    ),
     ("Quillfeather Insurance", "Insurance", "https://quillfeather.example", None),
-    ("Halvorsen Freight", "Logistics", "https://halvorsenfreight.example", "Fleet of 140 trucks and two warehouses."),
-    ("Arbor Dental Group", "Healthcare", "https://arbordental.example", "Six practices, growing fast."),
-    ("Ironleaf Manufacturing", "Manufacturing", "https://ironleaf.example", "Our largest customer by revenue."),
+    (
+        "Halvorsen Freight",
+        "Logistics",
+        "https://halvorsenfreight.example",
+        "Fleet of 140 trucks and two warehouses.",
+    ),
+    (
+        "Arbor Dental Group",
+        "Healthcare",
+        "https://arbordental.example",
+        "Six practices, growing fast.",
+    ),
+    (
+        "Ironleaf Manufacturing",
+        "Manufacturing",
+        "https://ironleaf.example",
+        "Our largest customer by revenue.",
+    ),
     ("Kestrel Media", "Media", "https://kestrelmedia.example", None),
-    ("Bramble Health", "Healthcare", "https://bramblehealth.example", "Private clinic network. Data must stay in the US."),
-    ("Lumen Retail Co.", "Retail", "https://lumenretail.example", "Forty stores and an online shop."),
+    (
+        "Bramble Health",
+        "Healthcare",
+        "https://bramblehealth.example",
+        "Private clinic network. Data must stay in the US.",
+    ),
+    (
+        "Lumen Retail Co.",
+        "Retail",
+        "https://lumenretail.example",
+        "Forty stores and an online shop.",
+    ),
     ("Northgate Legal", "Legal services", "https://northgatelegal.example", None),
-    ("Copperline Construction", "Construction", "https://copperline.example", "Commercial builder. Busy season is spring to autumn."),
-    ("Harbor Lane Charities", "Nonprofit", "https://harborlane.example", "Small team, very price sensitive."),
+    (
+        "Copperline Construction",
+        "Construction",
+        "https://copperline.example",
+        "Commercial builder. Busy season is spring to autumn.",
+    ),
+    (
+        "Harbor Lane Charities",
+        "Nonprofit",
+        "https://harborlane.example",
+        "Small team, very price sensitive.",
+    ),
 ]
 
 # name, job title, organization (None for no organization), status
@@ -120,32 +176,130 @@ DEALS = [
     ("Fleet tracking rollout", "Tomas Berg", "proposal", 130_000, 36, ["qualified"]),
     ("Menu planning tool", "Leo Brandt", "proposal", 22_000, 8, ["qualified"]),
     ("Energy usage dashboard", "Sana Qureshi", "proposal", 58_000, 48, []),
-    ("Compliance reporting suite", "Daniel Okafor", "negotiation", 96_000, 12, ["qualified", "proposal"]),
+    (
+        "Compliance reporting suite",
+        "Daniel Okafor",
+        "negotiation",
+        96_000,
+        12,
+        ["qualified", "proposal"],
+    ),
     ("Guest wifi analytics", "Marta Ellison", "negotiation", 41_000, -3, ["qualified", "proposal"]),
     ("ERP connector build", "Kwame Mensah", "negotiation", 150_000, 28, ["qualified", "proposal"]),
     ("Loyalty app refresh", "Jonas Weber", "negotiation", 33_000, -15, ["proposal"]),
     # Won
-    ("Intranet refresh", "Rafael Duarte", "won", 24_000, -2, ["qualified", "proposal", "negotiation"]),
-    ("Quality tracking system", "Kwame Mensah", "won", 85_000, -23, ["qualified", "proposal", "negotiation"]),
-    ("Telehealth scheduling", "Amara Nwosu", "won", 62_000, -50, ["qualified", "proposal", "negotiation"]),
-    ("Smart meter analytics", "Sana Qureshi", "won", 140_000, -64, ["qualified", "proposal", "negotiation"]),
+    (
+        "Intranet refresh",
+        "Rafael Duarte",
+        "won",
+        24_000,
+        -2,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Quality tracking system",
+        "Kwame Mensah",
+        "won",
+        85_000,
+        -23,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Telehealth scheduling",
+        "Amara Nwosu",
+        "won",
+        62_000,
+        -50,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Smart meter analytics",
+        "Sana Qureshi",
+        "won",
+        140_000,
+        -64,
+        ["qualified", "proposal", "negotiation"],
+    ),
     ("Content archive migration", "Chloe Dubois", "won", 50_000, -76, ["qualified", "proposal"]),
     ("Donor database cleanup", "Ruth Abernathy", "won", 8_000, -100, ["proposal"]),
-    ("Site safety app", "Ray Delgado", "won", 45_000, -128, ["qualified", "proposal", "negotiation"]),
-    ("Contract management system", "Helen Marsh", "won", 72_000, -150, ["qualified", "proposal", "negotiation"]),
+    (
+        "Site safety app",
+        "Ray Delgado",
+        "won",
+        45_000,
+        -128,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Contract management system",
+        "Helen Marsh",
+        "won",
+        72_000,
+        -150,
+        ["qualified", "proposal", "negotiation"],
+    ),
     ("Course catalog site", "Thomas Greene", "won", 31_000, -180, ["qualified", "proposal"]),
-    ("Payments reconciliation", "Samuel Adeyemi", "won", 54_000, -205, ["qualified", "proposal", "negotiation"]),
-    ("Lab results portal", "Elena Popescu", "won", 96_000, -265, ["qualified", "proposal", "negotiation"]),
+    (
+        "Payments reconciliation",
+        "Samuel Adeyemi",
+        "won",
+        54_000,
+        -205,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Lab results portal",
+        "Elena Popescu",
+        "won",
+        96_000,
+        -265,
+        ["qualified", "proposal", "negotiation"],
+    ),
     ("Shift planning tool", "Marta Ellison", "won", 12_000, -290, ["qualified", "proposal"]),
-    ("Route optimization pilot", "Anika Kaur", "won", 38_000, -320, ["qualified", "proposal", "negotiation"]),
-    ("Store inventory sync", "Zara Ahmed", "won", 28_000, -400, ["qualified", "proposal", "negotiation"]),
-    ("Claims portal refresh", "Rafael Duarte", "won", 60_000, -470, ["qualified", "proposal", "negotiation"]),
+    (
+        "Route optimization pilot",
+        "Anika Kaur",
+        "won",
+        38_000,
+        -320,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Store inventory sync",
+        "Zara Ahmed",
+        "won",
+        28_000,
+        -400,
+        ["qualified", "proposal", "negotiation"],
+    ),
+    (
+        "Claims portal refresh",
+        "Rafael Duarte",
+        "won",
+        60_000,
+        -470,
+        ["qualified", "proposal", "negotiation"],
+    ),
     # Lost
     ("Alumni portal", "Priya Shah", "lost", 25_000, -28, ["qualified", "proposal"]),
-    ("Inventory forecasting", "Leo Brandt", "lost", 80_000, -42, ["qualified", "proposal", "negotiation"]),
+    (
+        "Inventory forecasting",
+        "Leo Brandt",
+        "lost",
+        80_000,
+        -42,
+        ["qualified", "proposal", "negotiation"],
+    ),
     ("Video asset library", "Arjun Mehta", "lost", 34_000, -140, ["qualified"]),
     ("Patient intake kiosk", "Jamal Wright", "lost", 19_000, -230, ["qualified", "proposal"]),
-    ("Project costing tool", "Nadia Ivanova", "lost", 47_000, -300, ["qualified", "proposal", "negotiation"]),
+    (
+        "Project costing tool",
+        "Nadia Ivanova",
+        "lost",
+        47_000,
+        -300,
+        ["qualified", "proposal", "negotiation"],
+    ),
     ("Case tracking upgrade", "Kofi Asante", "lost", 22_000, -380, ["qualified"]),
 ]
 
@@ -260,20 +414,61 @@ def _email(name: str, website: str | None) -> str | None:
 
 def seed(conn: Connection, today: date | None = None, now: datetime | None = None) -> None:
     """Insert the sample data into empty tables."""
-    today = today or clock.today()
-    now = now or clock.now()
-    rng = random.Random(RANDOM_SEED)
+    sample = _SampleData(conn, today or clock.today(), now or clock.now())
+    sample.add_organizations()
+    sample.add_contacts()
+    sample.add_deals()
+    sample.add_activities()
 
-    def ago(days: float = 0, hours: float = 0) -> datetime:
-        return now - timedelta(days=days, hours=hours)
 
-    # Organizations
-    org_ids: dict[str, int] = {}
-    org_websites: dict[str, str] = {}
-    for name, industry, website, notes in ORGANIZATIONS:
-        created = ago(days=rng.randint(420, 700))
-        org_ids[name] = conn.execute(
-            insert(organizations).values(
+def _closed_deal_positions() -> dict[str, int]:
+    """Won and Lost columns: most recently closed at the top."""
+    positions: dict[str, int] = {}
+    for closed_stage in rules.CLOSED_STAGES:
+        in_stage = sorted(
+            (d for d in DEALS if d[2] == closed_stage), key=lambda d: d[4], reverse=True
+        )
+        positions.update({d[0]: i for i, d in enumerate(in_stage)})
+    return positions
+
+
+def _furthest_stage(path: list[str]) -> str | None:
+    furthest = None
+    for stage in path:
+        furthest = rules.advance_furthest_stage(furthest, stage)
+    return furthest
+
+
+class _SampleData:
+    """Inserts the sample data step by step. Each step uses the ids the earlier steps saved.
+
+    Every step draws from one random generator in a fixed order, so the data is the same
+    every time: keep the order of the random calls when changing a step.
+    """
+
+    def __init__(self, conn: Connection, today: date, now: datetime) -> None:
+        self.conn = conn
+        self.today = today
+        self.now = now
+        self.rng = random.Random(RANDOM_SEED)
+        self.org_ids: dict[str, int] = {}
+        self.org_websites: dict[str, str] = {}
+        self.contact_ids: dict[str, int] = {}
+        self.contact_org: dict[str, str | None] = {}
+        self.contact_created: dict[str, datetime] = {}
+        self.deal_ids: dict[str, int] = {}
+        self.deal_window: dict[str, tuple[datetime, datetime]] = {}
+        self.activity_rows: list[dict] = []
+
+    def ago(self, days: float = 0, hours: float = 0) -> datetime:
+        return self.now - timedelta(days=days, hours=hours)
+
+    def add_organizations(self) -> None:
+        for name, industry, website, notes in ORGANIZATIONS:
+            created = self.ago(days=self.rng.randint(420, 700))
+            self.org_ids[name] = insert_row(
+                self.conn,
+                organizations,
                 name=name,
                 industry=industry,
                 website=website,
@@ -281,141 +476,158 @@ def seed(conn: Connection, today: date | None = None, now: datetime | None = Non
                 created_at=created,
                 updated_at=created,
             )
-        ).inserted_primary_key[0]
-        org_websites[name] = website
+            self.org_websites[name] = website
 
-    # Contacts
-    contact_ids: dict[str, int] = {}
-    contact_org: dict[str, str | None] = {}
-    contact_created: dict[str, datetime] = {}
-    for i, (name, job_title, org, status) in enumerate(CONTACTS):
-        created = ago(days=rng.randint(200, 480))
-        email = _email(name, org_websites.get(org)) if org else f"{name.lower().replace(' ', '.')}@mail.example"
-        contact_ids[name] = conn.execute(
-            insert(contacts).values(
+    def add_contacts(self) -> None:
+        for i, (name, job_title, org, status) in enumerate(CONTACTS):
+            created = self.ago(days=self.rng.randint(200, 480))
+            email = (
+                _email(name, self.org_websites.get(org))
+                if org
+                else f"{name.lower().replace(' ', '.')}@mail.example"
+            )
+            self.contact_ids[name] = insert_row(
+                self.conn,
+                contacts,
                 name=name,
                 email=email,
                 phone=f"+1 555 01{i:02d}",
                 job_title=job_title,
                 status=status,
-                organization_id=org_ids[org] if org else None,
+                organization_id=self.org_ids[org] if org else None,
                 created_at=created,
                 updated_at=created,
             )
-        ).inserted_primary_key[0]
-        contact_org[name] = org
-        contact_created[name] = created
+            self.contact_org[name] = org
+            self.contact_created[name] = created
 
-    # Deals and their stage history
-    deal_ids: dict[str, int] = {}
-    deal_window: dict[str, tuple[datetime, datetime]] = {}
-    positions: dict[str, int] = {}
-    # Won and Lost columns: most recently closed at the top.
-    closed_order = {}
-    for closed_stage in rules.CLOSED_STAGES:
-        in_stage = sorted((d for d in DEALS if d[2] == closed_stage), key=lambda d: d[4], reverse=True)
-        closed_order.update({d[0]: i for i, d in enumerate(in_stage)})
-    for name, contact, stage, value, close_offset, passed in DEALS:
-        close_date = today + timedelta(days=close_offset)
-        path = ["new", *passed, stage] if stage != "new" else ["new"]
-        if rules.is_open(stage):
-            created = ago(days=rng.randint(25, 140), hours=rng.uniform(0, 8))
-            end = ago(hours=RECENT_STAGE_CHANGES.get(name, rng.uniform(80, 24 * 12)))
-        else:
-            end = min(ago(days=-close_offset, hours=rng.uniform(1, 6)), ago(hours=1))
-            created = end - timedelta(days=rng.randint(30, 110), hours=rng.uniform(0, 8))
-        times = [created]
-        for _ in path[1:]:
-            times.append(times[-1] + (end - times[-1]) * rng.uniform(0.35, 0.65))
-        if len(path) > 1:
-            times[-1] = end
-        furthest = None
-        for s in path:
-            furthest = rules.advance_furthest_stage(furthest, s)
-        if rules.is_open(stage):
-            position = positions.get(stage, 0)
-            positions[stage] = position + 1
-        else:
-            position = closed_order[name]
-        org = contact_org[contact]
-        deal_id = conn.execute(
-            insert(deals).values(
+    def add_deals(self) -> None:
+        """Each deal with its stage history, ending at its current stage."""
+        open_positions: dict[str, int] = {}
+        closed_positions = _closed_deal_positions()
+        for name, contact, stage, value, close_offset, passed in DEALS:
+            path = ["new", *passed, stage] if stage != "new" else ["new"]
+            times = self._stage_times(name, stage, close_offset, len(path))
+            if rules.is_open(stage):
+                position = open_positions.get(stage, 0)
+                open_positions[stage] = position + 1
+            else:
+                position = closed_positions[name]
+            org = self.contact_org[contact]
+            deal_id = insert_row(
+                self.conn,
+                deals,
                 name=name,
                 stage=stage,
-                furthest_stage=furthest,
+                furthest_stage=_furthest_stage(path),
                 value_cents=value * 100,
                 probability=rules.USUAL_PROBABILITY[stage],
-                close_date=close_date,
+                close_date=self.today + timedelta(days=close_offset),
                 position=position,
-                organization_id=org_ids[org] if org else None,
-                contact_id=contact_ids[contact],
-                created_at=created,
+                organization_id=self.org_ids[org] if org else None,
+                contact_id=self.contact_ids[contact],
+                created_at=times[0],
                 updated_at=times[-1],
             )
-        ).inserted_primary_key[0]
-        deal_ids[name] = deal_id
-        deal_window[name] = (created, end if not rules.is_open(stage) else ago(hours=6))
+            self.deal_ids[name] = deal_id
+            activity_end = times[-1] if not rules.is_open(stage) else self.ago(hours=6)
+            self.deal_window[name] = (times[0], activity_end)
+            self._add_stage_history(deal_id, path, times)
+
+    def _stage_times(self, name: str, stage: str, close_offset: int, steps: int) -> list[datetime]:
+        """When the deal was created and reached each later stage on its path."""
+        if rules.is_open(stage):
+            created = self.ago(days=self.rng.randint(25, 140), hours=self.rng.uniform(0, 8))
+            recent = RECENT_STAGE_CHANGES.get(name, self.rng.uniform(80, 24 * 12))
+            end = self.ago(hours=recent)
+        else:
+            end = min(self.ago(days=-close_offset, hours=self.rng.uniform(1, 6)), self.ago(hours=1))
+            created = end - timedelta(days=self.rng.randint(30, 110), hours=self.rng.uniform(0, 8))
+        times = [created]
+        for _ in range(steps - 1):
+            times.append(times[-1] + (end - times[-1]) * self.rng.uniform(0.35, 0.65))
+        if steps > 1:
+            times[-1] = end
+        return times
+
+    def _add_stage_history(self, deal_id: int, path: list[str], times: list[datetime]) -> None:
         previous = None
-        for s, at in zip(path, times, strict=True):
-            conn.execute(
+        for stage, at in zip(path, times, strict=True):
+            self.conn.execute(
                 insert(stage_changes).values(
                     deal_id=deal_id,
                     from_stage=previous,
-                    to_stage=s,
-                    description=rules.stage_change_description(previous, s),
+                    to_stage=stage,
+                    description=rules.stage_change_description(previous, stage),
                     changed_at=at,
                 )
             )
-            previous = s
+            previous = stage
 
-    # Activities
-    rows = []
+    def add_activities(self) -> None:
+        """The follow-ups and recent activities listed above, then random ones up to the total."""
+        for type_, description, kind, record, due_offset, done in FOLLOW_UPS:
+            due = self.today + timedelta(days=due_offset)
+            logged_days_before = self.rng.randint(3, 12)
+            occurred = min(
+                self.ago(
+                    days=max(logged_days_before - due_offset, 1), hours=self.rng.uniform(0, 6)
+                ),
+                self.ago(hours=7),
+            )
+            self._add_activity(kind, record, type_, description, occurred, due, done)
 
-    def window(kind: str, record: str) -> tuple[datetime, datetime]:
+        for type_, description, kind, record, hours in RECENT_ACTIVITIES:
+            self._add_activity(kind, record, type_, description, self.ago(hours=hours))
+
+        records = [("deal", d[0]) for d in DEALS] + [("contact", c[0]) for c in CONTACTS]
+        while len(self.activity_rows) < TOTAL_ACTIVITIES:
+            kind, record = self.rng.choice(records)
+            start, end = self._activity_window(kind, record)
+            start = max(start, self.ago(days=183))
+            if end <= start:
+                continue
+            type_ = self.rng.choice(rules.ACTIVITY_TYPES)
+            occurred = start + (end - start) * self.rng.random()
+            self._add_activity(kind, record, type_, self.rng.choice(DESCRIPTIONS[type_]), occurred)
+
+        self.conn.execute(insert(activities), self.activity_rows)
+
+    def _activity_window(self, kind: str, record: str) -> tuple[datetime, datetime]:
+        """The time span in which a random activity on this record can fall."""
         if kind == "deal":
-            return deal_window[record]
-        return contact_created[record], ago(hours=6)
+            return self.deal_window[record]
+        return self.contact_created[record], self.ago(hours=6)
 
-    def add(kind: str, record: str, type_: str, description: str, occurred_at: datetime, follow_up=None, done=False):
-        rows.append(
+    def _add_activity(
+        self,
+        kind: str,
+        record: str,
+        type_: str,
+        description: str,
+        occurred_at: datetime,
+        follow_up: date | None = None,
+        done: bool = False,
+    ) -> None:
+        self.activity_rows.append(
             {
                 "type": type_,
                 "description": description,
                 "occurred_at": occurred_at,
                 "follow_up_date": follow_up,
                 "done": done,
-                "contact_id": contact_ids[record] if kind == "contact" else None,
-                "deal_id": deal_ids[record] if kind == "deal" else None,
+                "contact_id": self.contact_ids[record] if kind == "contact" else None,
+                "deal_id": self.deal_ids[record] if kind == "deal" else None,
                 "created_at": occurred_at,
                 "updated_at": occurred_at,
             }
         )
 
-    for type_, description, kind, record, due_offset, done in FOLLOW_UPS:
-        due = today + timedelta(days=due_offset)
-        logged_days_before = rng.randint(3, 12)
-        occurred = min(ago(days=max(logged_days_before - due_offset, 1), hours=rng.uniform(0, 6)), ago(hours=7))
-        add(kind, record, type_, description, occurred, follow_up=due, done=done)
-
-    for type_, description, kind, record, hours in RECENT_ACTIVITIES:
-        add(kind, record, type_, description, ago(hours=hours))
-
-    records = [("deal", d[0]) for d in DEALS] + [("contact", c[0]) for c in CONTACTS]
-    while len(rows) < TOTAL_ACTIVITIES:
-        kind, record = rng.choice(records)
-        start, end = window(kind, record)
-        start = max(start, ago(days=183))
-        if end <= start:
-            continue
-        type_ = rng.choice(rules.ACTIVITY_TYPES)
-        occurred = start + (end - start) * rng.random()
-        add(kind, record, type_, rng.choice(DESCRIPTIONS[type_]), occurred)
-
-    conn.execute(insert(activities), rows)
-
 
 def is_empty(conn: Connection) -> bool:
-    return all(conn.execute(select(func.count()).select_from(t)).scalar_one() == 0 for t in ALL_TABLES)
+    return all(
+        conn.execute(select(func.count()).select_from(t)).scalar_one() == 0 for t in ALL_TABLES
+    )
 
 
 def reset(conn: Connection) -> None:

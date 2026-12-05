@@ -10,7 +10,14 @@ const TODAY = "2026-12-03";
 function show(fields: Partial<Deal>) {
   renderWithProviders(
     <DealCard
-      deal={deal(1, { name: "POS integration", organization_name: "Lumen Retail Co.", contact_name: "Jonas Weber", value: 46_000, probability: 40, ...fields })}
+      deal={deal(1, {
+        name: "POS integration",
+        organization_name: "Lumen Retail Co.",
+        contact_name: "Jonas Weber",
+        value: 46_000,
+        probability: 40,
+        ...fields,
+      })}
       today={TODAY}
     />,
   );

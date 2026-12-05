@@ -31,7 +31,10 @@ export function OrganizationForm({
 }) {
   const save = useSaveOrganization();
   const organizations = useOrganizations();
-  const industries = useMemo(() => industrySuggestions(organizations.data ?? []), [organizations.data]);
+  const industries = useMemo(
+    () => industrySuggestions(organizations.data ?? []),
+    [organizations.data],
+  );
   const form = useForm<OrganizationValues, unknown, ReturnType<typeof organizationSchema.parse>>({
     resolver: zodResolver(organizationSchema),
     defaultValues: {
@@ -53,7 +56,8 @@ export function OrganizationForm({
           onClose();
           onSaved?.(saved);
         },
-        onError: (error) => showSaveError(error, setError, ["name", "website", "industry", "notes"]),
+        onError: (error) =>
+          showSaveError(error, setError, ["name", "website", "industry", "notes"]),
       },
     ),
   );
@@ -66,16 +70,29 @@ export function OrganizationForm({
       submitLabel={organization ? "Save" : "Add organization"}
       busy={save.isPending}
       onSubmit={onSubmit}
+      initialFocus="org-name"
     >
       <Field label="Name" htmlFor="org-name" error={errors.name?.message}>
-        <input id="org-name" className="input" autoFocus autoComplete="off" {...register("name")} />
+        <input id="org-name" className="input" autoComplete="off" {...register("name")} />
       </Field>
       <div className="form-row">
         <Field label="Website" htmlFor="org-website" error={errors.website?.message}>
-          <input id="org-website" className="input" placeholder="https://" autoComplete="off" {...register("website")} />
+          <input
+            id="org-website"
+            className="input"
+            placeholder="https://"
+            autoComplete="off"
+            {...register("website")}
+          />
         </Field>
         <Field label="Industry" htmlFor="org-industry" error={errors.industry?.message}>
-          <input id="org-industry" className="input" list="industry-suggestions" autoComplete="off" {...register("industry")} />
+          <input
+            id="org-industry"
+            className="input"
+            list="industry-suggestions"
+            autoComplete="off"
+            {...register("industry")}
+          />
           <datalist id="industry-suggestions" data-testid="industry-suggestions">
             {industries.map((industry) => (
               <option key={industry} value={industry} />

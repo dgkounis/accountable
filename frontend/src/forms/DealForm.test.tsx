@@ -7,7 +7,12 @@ import { DealForm, contactGroups } from "./DealForm";
 
 const data = {
   '["organizations"]': [org(1, "Acme Logistics"), org(2, "Bramble Health")],
-  '["contacts"]': [contact(10, "Zoe Adams", 1), contact(11, "Amara Nwosu", 2), contact(12, "Ben Carter", 1), contact(13, "Lily Chen")],
+  '["contacts"]': [
+    contact(10, "Zoe Adams", 1),
+    contact(11, "Amara Nwosu", 2),
+    contact(12, "Ben Carter", 1),
+    contact(13, "Lily Chen"),
+  ],
   '["meta"]': { today: "2026-12-03", stages: [], statuses: [], activity_types: [] },
 };
 
@@ -25,7 +30,11 @@ describe("deal form (R3, R7)", () => {
     const picker = screen.getByLabelText("Main contact");
     const groups = within(picker).getAllByRole("group");
     expect(groups[0]).toHaveAttribute("label", "At this organization");
-    expect(within(groups[0]).getAllByRole("option").map((o) => o.textContent)).toEqual(["Ben Carter", "Zoe Adams"]);
+    expect(
+      within(groups[0])
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Ben Carter", "Zoe Adams"]);
   });
 
   it("fills in the stage when opened from a pipeline column", () => {
@@ -48,7 +57,11 @@ describe("deal form (R3, R7)", () => {
 
   it("sets the close date to today when an existing deal is changed to Won", async () => {
     renderWithProviders(
-      <DealForm open onClose={() => {}} deal={deal(5, { stage: "negotiation", probability: 60, close_date: "2027-01-20" })} />,
+      <DealForm
+        open
+        onClose={() => {}}
+        deal={deal(5, { stage: "negotiation", probability: 60, close_date: "2027-01-20" })}
+      />,
       { data },
     );
     await userEvent.selectOptions(screen.getByLabelText("Stage"), "won");
@@ -58,7 +71,11 @@ describe("deal form (R3, R7)", () => {
 
   it("puts back the saved probability and close date when the stage is changed and changed back", async () => {
     renderWithProviders(
-      <DealForm open onClose={() => {}} deal={deal(5, { stage: "negotiation", probability: 55, close_date: "2027-01-20" })} />,
+      <DealForm
+        open
+        onClose={() => {}}
+        deal={deal(5, { stage: "negotiation", probability: 55, close_date: "2027-01-20" })}
+      />,
       { data },
     );
     await userEvent.selectOptions(screen.getByLabelText("Stage"), "won");
@@ -80,7 +97,11 @@ describe("deal form (R3, R7)", () => {
       );
       vi.stubGlobal("fetch", fetchMock);
       renderWithProviders(
-        <DealForm open onClose={() => {}} deal={deal(5, { stage: "negotiation", probability: 60, close_date: "2026-11-20" })} />,
+        <DealForm
+          open
+          onClose={() => {}}
+          deal={deal(5, { stage: "negotiation", probability: 60, close_date: "2026-11-20" })}
+        />,
         { data },
       );
       await change();
@@ -91,7 +112,9 @@ describe("deal form (R3, R7)", () => {
     }
 
     it("leaves out the probability and close date when they follow the stage", async () => {
-      const body = await submitEdit(() => userEvent.selectOptions(screen.getByLabelText("Stage"), "won"));
+      const body = await submitEdit(() =>
+        userEvent.selectOptions(screen.getByLabelText("Stage"), "won"),
+      );
       expect(body.stage).toBe("won");
       expect(body).not.toHaveProperty("probability");
       expect(body).not.toHaveProperty("close_date");

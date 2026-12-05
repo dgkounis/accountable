@@ -2,7 +2,10 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { FormEvent, ReactNode } from "react";
 
-/** A centered 560 px dialog for add and edit forms (D5). Enter saves, Escape cancels. */
+/**
+ * A centered 560 px dialog for add and edit forms (D5). Enter saves, Escape cancels.
+ * On opening, focus goes to the control whose id is `initialFocus`.
+ */
 export function FormDialog({
   open,
   onOpenChange,
@@ -13,6 +16,7 @@ export function FormDialog({
   onSubmit,
   children,
   small = false,
+  initialFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -23,14 +27,27 @@ export function FormDialog({
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
   small?: boolean;
+  initialFocus?: string;
 }) {
+  const focusInitialControl = (event: Event) => {
+    const control = initialFocus ? document.getElementById(initialFocus) : null;
+    if (!control) return;
+    event.preventDefault();
+    control.focus();
+  };
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className={`dialog${small ? " small" : ""}`} aria-describedby={undefined}>
+        <Dialog.Content
+          className={`dialog${small ? " small" : ""}`}
+          aria-describedby={undefined}
+          onOpenAutoFocus={focusInitialControl}
+        >
           <Dialog.Title className="dialog-title">{title}</Dialog.Title>
-          {description && <Dialog.Description className="panel-sub">{description}</Dialog.Description>}
+          {description && (
+            <Dialog.Description className="panel-sub">{description}</Dialog.Description>
+          )}
           <Dialog.Close asChild>
             <button type="button" className="icon-btn dialog-close" aria-label="Close">
               <X size={18} />

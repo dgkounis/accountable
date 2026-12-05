@@ -12,7 +12,14 @@ const months = Array.from({ length: 12 }, (_, i) => ({
 }));
 
 function followUp(id: number, date: string, description = `Follow-up ${id}`) {
-  return { id, type: "call" as const, description, follow_up_date: date, contact: { id: 1, name: "Priya Shah" }, deal: null };
+  return {
+    id,
+    type: "call" as const,
+    description,
+    follow_up_date: date,
+    contact: { id: 1, name: "Priya Shah" },
+    deal: null,
+  };
 }
 
 function sample(overrides: Partial<DashboardData> = {}): DashboardData {
@@ -38,10 +45,18 @@ function sample(overrides: Partial<DashboardData> = {}): DashboardData {
     ],
     pipeline: [
       { stage: "new", count: 5, usual_probability: 10, value: 158_500, expected_revenue: 15_850 },
-      { stage: "qualified", count: 6, usual_probability: 20, value: 339_000, expected_revenue: 67_800 },
+      {
+        stage: "qualified",
+        count: 6,
+        usual_probability: 20,
+        value: 339_000,
+        expected_revenue: 67_800,
+      },
     ],
     follow_ups: {
-      overdue: [1, 2, 3, 4, 5, 6].map((i) => followUp(i, `2026-11-${String(20 + i).padStart(2, "0")}`)),
+      overdue: [1, 2, 3, 4, 5, 6].map((i) =>
+        followUp(i, `2026-11-${String(20 + i).padStart(2, "0")}`),
+      ),
       coming_up: [7, 8, 9, 10, 11, 12].map((i) => followUp(i, "2026-12-05")),
     },
     recent: [],
@@ -49,7 +64,8 @@ function sample(overrides: Partial<DashboardData> = {}): DashboardData {
   };
 }
 
-const show = (data: DashboardData) => renderWithProviders(<Dashboard />, { data: { '["dashboard"]': data } });
+const show = (data: DashboardData) =>
+  renderWithProviders(<Dashboard />, { data: { '["dashboard"]': data } });
 
 describe("the summary line (D7)", () => {
   it("counts open and late deals in words", () => {
@@ -70,7 +86,9 @@ describe("the summary line (D7)", () => {
 
   it("shows under the heading", () => {
     show(sample());
-    expect(screen.getByTestId("summary-line")).toHaveTextContent("Twenty open deals, four of them running late.");
+    expect(screen.getByTestId("summary-line")).toHaveTextContent(
+      "Twenty open deals, four of them running late.",
+    );
     expect(screen.getByText("Thursday 3 December")).toBeInTheDocument();
   });
 });
@@ -118,5 +136,57 @@ describe("follow-ups (R10, D7)", () => {
     expect(screen.queryByTestId("overdue")).toBeNull();
     expect(screen.getByText("Due today")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "View all 1 follow-up" })).toBeInTheDocument();
+  });
+});
+
+describe("recent activity (D7)", () => {
+  it("links each entry to its deal, or else its contact", () => {
+    show(
+      sample({
+        recent: [
+          {
+            kind: "stage_change",
+            id: 1,
+            at: "2026-12-02T10:00:00Z",
+            description: "Moved from Proposal to Won",
+            deal: { id: 3, name: "POS integration" },
+          },
+          {
+            kind: "activity",
+            id: 2,
+            at: "2026-12-02T09:00:00Z",
+            description: "Called about pricing",
+            type: "call",
+            contact: { id: 7, name: "Jonas Weber" },
+          },
+          { kind: "activity", id: 3, at: "2026-12-01T09:00:00Z", description: "A loose note" },
+        ],
+      }),
+    );
+    const entries = screen.getAllByTestId("recent-entry");
+    expect(entries).toHaveLength(3);
+    expect(within(entries[0]).getByRole("link", { name: "POS integration" })).toHaveAttribute(
+      "href",
+      "/deals/3",
+    );
+    expect(within(entries[1]).getByRole("link", { name: "Jonas Weber" })).toHaveAttribute(
+      "href",
+      "/contacts/7",
+    );
+    expect(within(entries[2]).queryByRole("link")).toBeNull();
+  });
+
+  it("says so when nothing has been logged", () => {
+    show(sample({ recent: [] }));
+    expect(
+      screen.getByText(/Nothing logged yet. Activities and stage changes/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("the win rate with nothing to compare", () => {
+  it("says no deals closed in the previous 12 months", () => {
+    expect(winRateChange(70, null).rest).toBe("No deals closed in the previous 12 months");
+    expect(winRateChange(64, 64).rest).toBe("The same as the previous 12 months");
   });
 });

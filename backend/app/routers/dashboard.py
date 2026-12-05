@@ -78,7 +78,13 @@ def get_dashboard(conn: Conn) -> Dashboard:
     previous_start = _add_months(window_start, -12)
 
     all_deals = conn.execute(
-        select(deals.c.stage, deals.c.furthest_stage, deals.c.value_cents, deals.c.probability, deals.c.close_date)
+        select(
+            deals.c.stage,
+            deals.c.furthest_stage,
+            deals.c.value_cents,
+            deals.c.probability,
+            deals.c.close_date,
+        )
     ).all()
 
     open_deals = [d for d in all_deals if rules.is_open(d.stage)]
@@ -118,7 +124,9 @@ def get_dashboard(conn: Conn) -> Dashboard:
         win_rate=_win_rate(won, lost),
         win_rate_previous=_win_rate(won_before, lost_before),
         months=[
-            MonthFigures(month=m, revenue_won=revenue_by_month[m] // 100, deals_won=deals_by_month[m])
+            MonthFigures(
+                month=m, revenue_won=revenue_by_month[m] // 100, deals_won=deals_by_month[m]
+            )
             for m in months
         ],
         funnel=[

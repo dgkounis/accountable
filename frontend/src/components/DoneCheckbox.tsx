@@ -5,10 +5,21 @@ import { errorMessage } from "../api/client";
 import { useSaveActivity } from "../api/hooks";
 
 /** Mark a follow-up done or not done (R10, R17). */
-export function DoneCheckbox({ activityId, done, label }: { activityId: number; done: boolean; label: string }) {
+export function DoneCheckbox({
+  id,
+  activityId,
+  done,
+  label,
+}: {
+  id?: string;
+  activityId: number;
+  done: boolean;
+  label: string;
+}) {
   const save = useSaveActivity();
   return (
     <Checkbox.Root
+      id={id}
       className="checkbox"
       checked={done}
       disabled={save.isPending}

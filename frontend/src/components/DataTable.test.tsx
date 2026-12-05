@@ -18,7 +18,13 @@ const rows: Row[] = Array.from({ length: 60 }, (_, i) => ({
 
 const columns: Column<Row>[] = [
   { id: "name", accessorFn: (r) => r.name, header: "Name", sortFn: "text" },
-  { id: "value", accessorFn: (r) => r.value, header: "Value", sortFn: "basic", meta: { numeric: true } },
+  {
+    id: "value",
+    accessorFn: (r) => r.value,
+    header: "Value",
+    sortFn: "basic",
+    meta: { numeric: true },
+  },
 ];
 
 function setup(url = "/organizations") {
@@ -74,7 +80,10 @@ describe("DataTable (R14)", () => {
     expect(bodyNames()[0]).toBe("Acme Logistics");
     await userEvent.click(screen.getByRole("button", { name: /Name/ }));
     expect(bodyNames()[0]).toBe("Company 60");
-    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
     await userEvent.click(screen.getByRole("button", { name: /Value/ }));
     const values = within(screen.getAllByRole("rowgroup")[1])
       .getAllByRole("row")
@@ -83,7 +92,10 @@ describe("DataTable (R14)", () => {
     expect(lastLocation).toContain("sort=value");
     expect(lastLocation).toContain("dir=asc");
     await userEvent.click(screen.getByRole("button", { name: /Value/ }));
-    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("columnheader", { name: /Value/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
   });
 
   it("reads its search, sort and page from the URL", () => {
@@ -95,7 +107,10 @@ describe("DataTable (R14)", () => {
 
   it("falls back to the default sort when the URL names a column that doesn't exist", () => {
     setup("/organizations?sort=bogus&dir=desc");
-    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
     expect(bodyNames()[0]).toBe("Acme Logistics");
   });
 

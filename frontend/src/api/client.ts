@@ -42,7 +42,8 @@ export async function api<T>(method: Method, path: string, body?: unknown): Prom
       }
       throw new ApiError(422, "Check the highlighted fields.", fieldErrors);
     }
-    const detail = typeof data?.detail === "string" ? data.detail : "Something went wrong. Try again.";
+    const detail =
+      typeof data?.detail === "string" ? data.detail : "Something went wrong. Try again.";
     throw new ApiError(response.status, detail);
   }
   return data as T;

@@ -12,7 +12,11 @@ def column(client, stage):
 
 
 def stage_changes(client, deal_id):
-    return [e for e in client.get(f"/api/deals/{deal_id}/timeline").json() if e["kind"] == "stage_change"]
+    return [
+        e
+        for e in client.get(f"/api/deals/{deal_id}/timeline").json()
+        if e["kind"] == "stage_change"
+    ]
 
 
 def test_r3_create_and_read(client):
@@ -49,7 +53,9 @@ def test_r3_required_fields(client):
 
 @pytest.mark.parametrize("value", [-1, 1.5, "lots"])
 def test_r3_value_whole_dollars_zero_or_more(client, value):
-    errors = errors_by_field(client.post("/api/deals", json={"name": "X", "stage": "new", "value": value}))
+    errors = errors_by_field(
+        client.post("/api/deals", json={"name": "X", "stage": "new", "value": value})
+    )
     assert "value" in errors
 
 
@@ -64,7 +70,9 @@ def test_r3_probability_from_0_to_100(client, probability):
 
 
 def test_r3_stage_must_be_allowed(client):
-    assert "stage" in errors_by_field(client.post("/api/deals", json={"name": "X", "stage": "maybe", "value": 1}))
+    assert "stage" in errors_by_field(
+        client.post("/api/deals", json={"name": "X", "stage": "maybe", "value": 1})
+    )
 
 
 def test_r3_links_must_exist(client):
@@ -74,7 +82,9 @@ def test_r3_links_must_exist(client):
 
 @pytest.mark.parametrize("stage", ["won", "lost"])
 def test_concern5_close_date_required_for_won_and_lost(client, stage):
-    errors = errors_by_field(client.post("/api/deals", json={"name": "X", "stage": stage, "value": 1}))
+    errors = errors_by_field(
+        client.post("/api/deals", json={"name": "X", "stage": stage, "value": 1})
+    )
     assert "close_date" in errors
     deal = make_deal(client, stage=stage, close_date="2026-11-30")
     errors = errors_by_field(client.patch(f"/api/deals/{deal['id']}", json={"close_date": None}))
@@ -83,7 +93,9 @@ def test_concern5_close_date_required_for_won_and_lost(client, stage):
 
 def test_list_has_expected_revenue_and_is_late(client):
     make_deal(client, name="Late one", stage="proposal", value=10_000, close_date="2026-12-02")
-    make_deal(client, name="Due today", stage="proposal", value=10_000, close_date=TODAY.isoformat())
+    make_deal(
+        client, name="Due today", stage="proposal", value=10_000, close_date=TODAY.isoformat()
+    )
     make_deal(client, name="Won late", stage="won", value=10_000, close_date="2026-11-01")
     make_deal(client, name="No date", stage="new", value=12_345)
     rows = {r["name"]: r for r in client.get("/api/deals").json()}
@@ -122,13 +134,17 @@ def test_r7_no_stage_change_entry_when_stage_unchanged(client):
 
 def test_r7_concern9_probability_changed_in_same_save_wins(client):
     deal = make_deal(client, stage="proposal")
-    updated = client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 70}).json()
+    updated = client.patch(
+        f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 70}
+    ).json()
     assert updated["probability"] == 70
 
 
 def test_r7_hand_set_probability_kept_until_stage_changes(client):
     deal = make_deal(client, stage="proposal")
-    kept = client.patch(f"/api/deals/{deal['id']}", json={"probability": 55, "name": "Renamed"}).json()
+    kept = client.patch(
+        f"/api/deals/{deal['id']}", json={"probability": 55, "name": "Renamed"}
+    ).json()
     assert kept["probability"] == 55
     moved = client.patch(f"/api/deals/{deal['id']}", json={"stage": "qualified"}).json()
     assert moved["probability"] == 20
@@ -137,13 +153,17 @@ def test_r7_hand_set_probability_kept_until_stage_changes(client):
 def test_concern_9_probability_sent_with_stage_change_is_kept_even_if_unchanged(client):
     deal = make_deal(client, stage="proposal")
     assert deal["probability"] == 40
-    moved = client.patch(f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 40}).json()
+    moved = client.patch(
+        f"/api/deals/{deal['id']}", json={"stage": "negotiation", "probability": 40}
+    ).json()
     assert moved["probability"] == 40
 
 
 def test_r7_close_date_sent_with_move_to_won_is_kept_even_if_unchanged(client):
     deal = make_deal(client, stage="negotiation", close_date="2026-11-20")
-    won = client.patch(f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-11-20"}).json()
+    won = client.patch(
+        f"/api/deals/{deal['id']}", json={"stage": "won", "close_date": "2026-11-20"}
+    ).json()
     assert won["close_date"] == "2026-11-20"
 
 
@@ -182,7 +202,9 @@ def test_r7_stage_changed_in_form_goes_to_top_of_new_column(client):
     client.patch(f"/api/deals/{moving['id']}", json={"stage": "proposal"})
     assert column(client, "proposal") == ["Mover", "B", "A"]
     assert column(client, "new") == ["Stays"]
-    positions = sorted(d["position"] for d in client.get("/api/deals").json() if d["stage"] == "new")
+    positions = sorted(
+        d["position"] for d in client.get("/api/deals").json() if d["stage"] == "new"
+    )
     assert positions == [0]
 
 
@@ -218,7 +240,9 @@ def test_r18_move_between_columns_to_top_middle_and_bottom(client):
     client.post(f"/api/deals/{ids['N3']}/move", json={"stage": "proposal", "index": 99})
     assert column(client, "proposal") == ["N2", "P1", "N1", "P2", "P3", "N3"]
     assert column(client, "new") == []
-    positions = sorted(d["position"] for d in client.get("/api/deals").json() if d["stage"] == "proposal")
+    positions = sorted(
+        d["position"] for d in client.get("/api/deals").json() if d["stage"] == "proposal"
+    )
     assert positions == list(range(6))
 
 
@@ -229,21 +253,31 @@ def test_r18_r7_move_applies_stage_rules(client):
     assert moved["probability"] == 100
     assert moved["close_date"] == TODAY.isoformat()
     assert stage_changes(client, deal["id"])[0]["description"] == "Moved from Negotiation to Won"
-    back = client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0}).json()
+    back = client.post(
+        f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0}
+    ).json()
     assert back["probability"] == 20
     assert back["close_date"] == TODAY.isoformat()
 
 
 def test_r18_move_into_empty_column(client):
     deal = make_deal(client)
-    moved = client.post(f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0}).json()
+    moved = client.post(
+        f"/api/deals/{deal['id']}/move", json={"stage": "qualified", "index": 0}
+    ).json()
     assert moved["stage"] == "qualified" and moved["position"] == 0
 
 
 def test_r18_move_validation(client):
     deal = make_deal(client)
-    assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "nope", "index": 0}).status_code == 422
-    assert client.post(f"/api/deals/{deal['id']}/move", json={"stage": "new", "index": -1}).status_code == 422
+    assert (
+        client.post(f"/api/deals/{deal['id']}/move", json={"stage": "nope", "index": 0}).status_code
+        == 422
+    )
+    assert (
+        client.post(f"/api/deals/{deal['id']}/move", json={"stage": "new", "index": -1}).status_code
+        == 422
+    )
     assert client.post("/api/deals/999/move", json={"stage": "new", "index": 0}).status_code == 404
 
 
@@ -260,15 +294,25 @@ def test_update_fields(client):
     deal = make_deal(client)
     updated = client.patch(
         f"/api/deals/{deal['id']}",
-        json={"name": "Renamed", "value": 52_000, "organization_id": org["id"], "contact_id": contact["id"], "close_date": "2027-01-31"},
+        json={
+            "name": "Renamed",
+            "value": 52_000,
+            "organization_id": org["id"],
+            "contact_id": contact["id"],
+            "close_date": "2027-01-31",
+        },
     ).json()
     assert updated["name"] == "Renamed"
     assert updated["value"] == 52_000
     assert updated["organization_name"] == "Acme Logistics"
     assert updated["contact_name"] == "Priya Shah"
-    cleared = client.patch(f"/api/deals/{deal['id']}", json={"organization_id": None, "contact_id": None}).json()
+    cleared = client.patch(
+        f"/api/deals/{deal['id']}", json={"organization_id": None, "contact_id": None}
+    ).json()
     assert cleared["organization_id"] is None and cleared["contact_id"] is None
-    assert "value" in errors_by_field(client.patch(f"/api/deals/{deal['id']}", json={"value": None}))
+    assert "value" in errors_by_field(
+        client.patch(f"/api/deals/{deal['id']}", json={"value": None})
+    )
 
 
 def test_r11_delete_removes_activities_and_stage_changes(client):

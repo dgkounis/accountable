@@ -13,12 +13,117 @@ import time
 import urllib.request
 from datetime import date, timedelta
 
-FIRST = ["Ava", "Ben", "Chen", "Dara", "Elif", "Femi", "Gita", "Hugo", "Ines", "Jae", "Kofi", "Lena", "Mateo", "Nia", "Omar", "Pia", "Quinn", "Rosa", "Sven", "Tara", "Umar", "Vera", "Wen", "Yara", "Zane"]
-LAST = ["Abara", "Bauer", "Costa", "Dube", "Erikson", "Fujita", "Garcia", "Haddad", "Ivanova", "Jensen", "Kaur", "Lopez", "Moreau", "Nakamura", "Okafor", "Petrov", "Quist", "Rahman", "Silva", "Tanaka", "Usman", "Varga", "Wright", "Xu", "Young"]
-WORDS = ["Amber", "Birch", "Cobalt", "Delta", "Ember", "Fjord", "Granite", "Harbor", "Indigo", "Juniper", "Keystone", "Lumen", "Meridian", "Northgate", "Orchard", "Pinnacle", "Quarry", "Ridge", "Summit", "Tidal"]
-KINDS = ["Logistics", "Health", "Retail", "Capital", "Systems", "Foods", "Energy", "Labs", "Media", "Works"]
-INDUSTRIES = ["Logistics", "Healthcare", "Retail", "Financial services", "Manufacturing", "Education", "Hospitality", "Energy", "Media"]
-SERVICES = ["CRM rollout", "Data migration", "Analytics dashboard", "Portal redesign", "Support contract", "Security review", "Mobile app", "Integration build", "Training programme", "Cloud move"]
+FIRST = [
+    "Ava",
+    "Ben",
+    "Chen",
+    "Dara",
+    "Elif",
+    "Femi",
+    "Gita",
+    "Hugo",
+    "Ines",
+    "Jae",
+    "Kofi",
+    "Lena",
+    "Mateo",
+    "Nia",
+    "Omar",
+    "Pia",
+    "Quinn",
+    "Rosa",
+    "Sven",
+    "Tara",
+    "Umar",
+    "Vera",
+    "Wen",
+    "Yara",
+    "Zane",
+]
+LAST = [
+    "Abara",
+    "Bauer",
+    "Costa",
+    "Dube",
+    "Erikson",
+    "Fujita",
+    "Garcia",
+    "Haddad",
+    "Ivanova",
+    "Jensen",
+    "Kaur",
+    "Lopez",
+    "Moreau",
+    "Nakamura",
+    "Okafor",
+    "Petrov",
+    "Quist",
+    "Rahman",
+    "Silva",
+    "Tanaka",
+    "Usman",
+    "Varga",
+    "Wright",
+    "Xu",
+    "Young",
+]
+WORDS = [
+    "Amber",
+    "Birch",
+    "Cobalt",
+    "Delta",
+    "Ember",
+    "Fjord",
+    "Granite",
+    "Harbor",
+    "Indigo",
+    "Juniper",
+    "Keystone",
+    "Lumen",
+    "Meridian",
+    "Northgate",
+    "Orchard",
+    "Pinnacle",
+    "Quarry",
+    "Ridge",
+    "Summit",
+    "Tidal",
+]
+KINDS = [
+    "Logistics",
+    "Health",
+    "Retail",
+    "Capital",
+    "Systems",
+    "Foods",
+    "Energy",
+    "Labs",
+    "Media",
+    "Works",
+]
+INDUSTRIES = [
+    "Logistics",
+    "Healthcare",
+    "Retail",
+    "Financial services",
+    "Manufacturing",
+    "Education",
+    "Hospitality",
+    "Energy",
+    "Media",
+]
+SERVICES = [
+    "CRM rollout",
+    "Data migration",
+    "Analytics dashboard",
+    "Portal redesign",
+    "Support contract",
+    "Security review",
+    "Mobile app",
+    "Integration build",
+    "Training programme",
+    "Cloud move",
+]
 STAGES = ["new", "qualified", "proposal", "negotiation", "won", "lost"]
 STATUSES = ["lead", "qualified", "customer"]
 
@@ -36,8 +141,12 @@ def post(api: str, path: str, body: dict) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--count", type=int, default=1000, help="contacts and deals to add (organizations: a tenth)")
-    parser.add_argument("--api", default="http://127.0.0.1:8000", help="where the app's backend is running")
+    parser.add_argument(
+        "--count", type=int, default=1000, help="contacts and deals to add (organizations: a tenth)"
+    )
+    parser.add_argument(
+        "--api", default="http://127.0.0.1:8000", help="where the app's backend is running"
+    )
     args = parser.parse_args()
     rng = random.Random(1000)
     today = date.today()
@@ -47,7 +156,15 @@ def main() -> None:
     for i in range(max(1, args.count // 10)):
         name = f"{rng.choice(WORDS)} {rng.choice(KINDS)} {i + 1}"
         slug = name.lower().replace(" ", "-")
-        org = post(args.api, "/organizations", {"name": name, "website": f"https://{slug}.example", "industry": rng.choice(INDUSTRIES)})
+        org = post(
+            args.api,
+            "/organizations",
+            {
+                "name": name,
+                "website": f"https://{slug}.example",
+                "industry": rng.choice(INDUSTRIES),
+            },
+        )
         org_ids.append(org["id"])
 
     contact_ids = []
@@ -83,7 +200,9 @@ def main() -> None:
         )
 
     seconds = time.perf_counter() - started
-    print(f"Added {len(org_ids)} organizations, {len(contact_ids)} contacts and {args.count} deals in {seconds:.0f}s")
+    print(
+        f"Added {len(org_ids)} organizations, {len(contact_ids)} contacts and {args.count} deals in {seconds:.0f}s"
+    )
 
 
 if __name__ == "__main__":

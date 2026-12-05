@@ -9,8 +9,20 @@ import { Board } from "../pipeline/Board";
 export function Pipeline() {
   const deals = useDeals();
   const today = useToday();
-  if (deals.isPending) return <><PageHeader title="Pipeline" /><Loading /></>;
-  if (deals.isError) return <><PageHeader title="Pipeline" /><LoadError error={deals.error} /></>;
+  if (deals.isPending)
+    return (
+      <>
+        <PageHeader title="Pipeline" />
+        <Loading />
+      </>
+    );
+  if (deals.isError)
+    return (
+      <>
+        <PageHeader title="Pipeline" />
+        <LoadError error={deals.error} />
+      </>
+    );
   const { byStage, total } = pipelineTotals(deals.data);
   const values = Object.fromEntries(Object.entries(byStage).map(([stage, t]) => [stage, t.value]));
 
@@ -20,11 +32,15 @@ export function Pipeline() {
       <section className="panel board-summary" aria-label="Open pipeline">
         <div>
           <div className="label">Open pipeline</div>
-          <div className="figure lg" data-testid="board-open-value">{money(total.value)}</div>
+          <div className="figure lg" data-testid="board-open-value">
+            {money(total.value)}
+          </div>
         </div>
         <div>
           <div className="label">Expected revenue</div>
-          <div className="figure lg" data-testid="board-expected">{money(total.expected)}</div>
+          <div className="figure lg" data-testid="board-expected">
+            {money(total.expected)}
+          </div>
         </div>
         <div className="ribbon-slot" style={{ minWidth: 0 }}>
           <StageRibbon values={values} height={44} />

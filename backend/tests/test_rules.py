@@ -28,7 +28,14 @@ def change(to_stage, **kwargs):
 
 @pytest.mark.parametrize(
     ("stage", "probability"),
-    [("new", 10), ("qualified", 20), ("proposal", 40), ("negotiation", 60), ("won", 100), ("lost", 0)],
+    [
+        ("new", 10),
+        ("qualified", 20),
+        ("proposal", 40),
+        ("negotiation", 60),
+        ("won", 100),
+        ("lost", 0),
+    ],
 )
 def test_r6_usual_probability_on_stage_change(stage, probability):
     assert change(stage, probability=33).probability == probability
@@ -83,7 +90,10 @@ def test_r5a_lost_keeps_furthest_open_stage():
 
 def test_r5_stage_change_wording():
     assert rules.stage_change_description(None, "new") == "Created at New"
-    assert rules.stage_change_description("proposal", "negotiation") == "Moved from Proposal to Negotiation"
+    assert (
+        rules.stage_change_description("proposal", "negotiation")
+        == "Moved from Proposal to Negotiation"
+    )
 
 
 # R8: late deals
@@ -163,7 +173,11 @@ def test_r9_pipeline_by_stage():
     ]
     totals = {t.stage: t for t in rules.pipeline_by_stage(deals)}
     assert list(totals) == ["new", "qualified", "proposal", "negotiation"]
-    assert (totals["new"].count, totals["new"].value_cents, totals["new"].expected_cents) == (2, 2_750_000, 275_000)
+    assert (totals["new"].count, totals["new"].value_cents, totals["new"].expected_cents) == (
+        2,
+        2_750_000,
+        275_000,
+    )
     assert totals["negotiation"].expected_cents == 5_760_000 + 3_075_000
     total_value = sum(t.value_cents for t in totals.values())
     total_expected = sum(t.expected_cents for t in totals.values())

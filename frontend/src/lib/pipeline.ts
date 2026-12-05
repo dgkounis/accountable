@@ -47,7 +47,11 @@ export interface Totals {
 
 export function columnTotals(deals: Deal[]): Totals {
   return deals.reduce(
-    (t, d) => ({ count: t.count + 1, value: t.value + d.value, expected: t.expected + expected(d.value, d.probability) }),
+    (t, d) => ({
+      count: t.count + 1,
+      value: t.value + d.value,
+      expected: t.expected + expected(d.value, d.probability),
+    }),
     { count: 0, value: 0, expected: 0 },
   );
 }
@@ -74,7 +78,13 @@ export function pipelineTotals(deals: Pick<Deal, "stage" | "value" | "probabilit
  * Turn a place in a column as shown (Won and Lost hide older deals) into the place in the
  * full column that the server keeps. Dropping after the last card shown goes straight after it.
  */
-export function serverIndex(allDeals: Deal[], dealId: number, stage: Stage, visibleIndex: number, today: string): number {
+export function serverIndex(
+  allDeals: Deal[],
+  dealId: number,
+  stage: Stage,
+  visibleIndex: number,
+  today: string,
+): number {
   const full = groupAll(allDeals.filter((d) => d.id !== dealId))[stage];
   const visible = full.filter((d) => isShownOnBoard(d, today));
   if (visible.length === 0) return 0;
@@ -93,7 +103,13 @@ function advanceFurthest(furthest: Deal["furthest_stage"], stage: Stage): Deal["
  * it (R7): a new stage brings its usual probability, Won and Lost set the close date to today,
  * and both columns are renumbered.
  */
-export function applyMove(deals: Deal[], dealId: number, stage: Stage, index: number, today: string): Deal[] {
+export function applyMove(
+  deals: Deal[],
+  dealId: number,
+  stage: Stage,
+  index: number,
+  today: string,
+): Deal[] {
   const moving = deals.find((d) => d.id === dealId);
   if (!moving) return deals;
   const stageChanged = moving.stage !== stage;
@@ -112,7 +128,8 @@ export function applyMove(deals: Deal[], dealId: number, stage: Stage, index: nu
   const target = columns[stage];
   target.splice(Math.max(0, Math.min(index, target.length)), 0, moved);
   const positions = new Map<number, number>();
-  for (const s of new Set<Stage>([moving.stage, stage])) columns[s].forEach((d, i) => positions.set(d.id, i));
+  for (const s of new Set<Stage>([moving.stage, stage]))
+    columns[s].forEach((d, i) => positions.set(d.id, i));
 
   return deals.map((d) => {
     const base = d.id === dealId ? moved : d;

@@ -27,18 +27,29 @@ export function ActivityForm({ entry, onClose }: { entry: TimelineEntry; onClose
   // saving would round the saved time down to the minute and could reorder the timeline.
   const onSubmit = handleSubmit(({ occurred_at, ...rest }) =>
     save.mutate(
-      { id: entry.id, body: getValues("occurred_at") === toLocalInput(entry.at) ? rest : { ...rest, occurred_at } },
+      {
+        id: entry.id,
+        body: getValues("occurred_at") === toLocalInput(entry.at) ? rest : { ...rest, occurred_at },
+      },
       {
         onSuccess: () => {
           toast.success("Activity saved");
           onClose();
         },
-        onError: (error) => showSaveError(error, setError, ["type", "description", "occurred_at", "follow_up_date"]),
+        onError: (error) =>
+          showSaveError(error, setError, ["type", "description", "occurred_at", "follow_up_date"]),
       },
     ),
   );
   return (
-    <FormDialog open onOpenChange={(o) => !o && onClose()} title="Edit activity" busy={save.isPending} onSubmit={onSubmit}>
+    <FormDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Edit activity"
+      busy={save.isPending}
+      onSubmit={onSubmit}
+      initialFocus="activity-description"
+    >
       <Field label="Type" htmlFor="activity-type" error={errors.type?.message}>
         <select id="activity-type" className="select" {...register("type")}>
           {ACTIVITY_TYPES.map((t) => (
@@ -49,14 +60,34 @@ export function ActivityForm({ entry, onClose }: { entry: TimelineEntry; onClose
         </select>
       </Field>
       <Field label="Description" htmlFor="activity-description" error={errors.description?.message}>
-        <textarea id="activity-description" className="textarea" rows={4} autoFocus {...register("description")} />
+        <textarea
+          id="activity-description"
+          className="textarea"
+          rows={4}
+          {...register("description")}
+        />
       </Field>
       <div className="form-row">
         <Field label="Date and time" htmlFor="activity-when" error={errors.occurred_at?.message}>
-          <input id="activity-when" className="input mono" type="datetime-local" {...register("occurred_at")} />
+          <input
+            id="activity-when"
+            className="input mono"
+            type="datetime-local"
+            {...register("occurred_at")}
+          />
         </Field>
-        <Field label="Follow up on" htmlFor="activity-follow-up" error={errors.follow_up_date?.message} hint="Optional">
-          <input id="activity-follow-up" className="input mono" type="date" {...register("follow_up_date")} />
+        <Field
+          label="Follow up on"
+          htmlFor="activity-follow-up"
+          error={errors.follow_up_date?.message}
+          hint="Optional"
+        >
+          <input
+            id="activity-follow-up"
+            className="input mono"
+            type="date"
+            {...register("follow_up_date")}
+          />
         </Field>
       </div>
     </FormDialog>

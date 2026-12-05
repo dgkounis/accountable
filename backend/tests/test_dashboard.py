@@ -8,7 +8,6 @@ from backend.app import clock
 from backend.tests.conftest import NOW
 from backend.tests.helpers import make_activity, make_contact, make_deal
 
-
 EARLIER = "2026-11-20T10:00:00Z"
 
 
@@ -17,10 +16,16 @@ def known(client):
     """A known set of deals and follow-ups."""
     ids = {}
     ids["new"] = make_deal(client, name="Open new", stage="new", value=10_000)["id"]
-    ids["qualified"] = make_deal(client, name="Open qualified", stage="qualified", value=20_000)["id"]
+    ids["qualified"] = make_deal(client, name="Open qualified", stage="qualified", value=20_000)[
+        "id"
+    ]
     ids["proposal"] = make_deal(client, name="Open proposal", stage="proposal", value=30_000)["id"]
-    ids["negotiation"] = make_deal(client, name="Open negotiation", stage="negotiation", value=40_000, probability=75)["id"]
-    ids["late"] = make_deal(client, name="Late proposal", stage="proposal", value=5_000, close_date="2026-12-01")["id"]
+    ids["negotiation"] = make_deal(
+        client, name="Open negotiation", stage="negotiation", value=40_000, probability=75
+    )["id"]
+    ids["late"] = make_deal(
+        client, name="Late proposal", stage="proposal", value=5_000, close_date="2026-12-01"
+    )["id"]
     make_deal(client, name="Won December", stage="won", value=50_000, close_date="2026-12-01")
     make_deal(client, name="Won March", stage="won", value=25_000, close_date="2026-03-15")
     make_deal(client, name="Won last year", stage="won", value=10_000, close_date="2025-06-10")
@@ -30,9 +35,29 @@ def known(client):
 
     contact = make_contact(client)
     ids["contact"] = contact["id"]
-    for offset_day, done in [("2026-11-30", False), ("2026-12-02", False), ("2026-12-03", False), ("2026-12-10", False), ("2026-12-11", False), ("2026-11-28", True)]:
-        make_activity(client, contact_id=contact["id"], description=f"Due {offset_day}", follow_up_date=offset_day, done=done, occurred_at=EARLIER)
-    make_activity(client, deal_id=ids["late"], description="Deal follow-up", follow_up_date="2026-11-01", occurred_at=EARLIER)
+    for offset_day, done in [
+        ("2026-11-30", False),
+        ("2026-12-02", False),
+        ("2026-12-03", False),
+        ("2026-12-10", False),
+        ("2026-12-11", False),
+        ("2026-11-28", True),
+    ]:
+        make_activity(
+            client,
+            contact_id=contact["id"],
+            description=f"Due {offset_day}",
+            follow_up_date=offset_day,
+            done=done,
+            occurred_at=EARLIER,
+        )
+    make_activity(
+        client,
+        deal_id=ids["late"],
+        description="Deal follow-up",
+        follow_up_date="2026-11-01",
+        occurred_at=EARLIER,
+    )
     return ids
 
 
@@ -75,7 +100,10 @@ def test_r19_concern3_funnel(client, known):
 
 def test_r19_pipeline_by_stage(client, known):
     pipeline = client.get("/api/dashboard").json()["pipeline"]
-    assert [(p["stage"], p["count"], p["usual_probability"], p["value"], p["expected_revenue"]) for p in pipeline] == [
+    assert [
+        (p["stage"], p["count"], p["usual_probability"], p["value"], p["expected_revenue"])
+        for p in pipeline
+    ] == [
         ("new", 1, 10, 10_000, 1_000),
         ("qualified", 1, 20, 20_000, 4_000),
         ("proposal", 2, 40, 35_000, 14_000),
@@ -85,8 +113,15 @@ def test_r19_pipeline_by_stage(client, known):
 
 def test_r10_r19_follow_up_order(client, known):
     follow_ups = client.get("/api/dashboard").json()["follow_ups"]
-    assert [f["description"] for f in follow_ups["overdue"]] == ["Deal follow-up", "Due 2026-11-30", "Due 2026-12-02"]
-    assert [f["description"] for f in follow_ups["coming_up"]] == ["Due 2026-12-03", "Due 2026-12-10"]
+    assert [f["description"] for f in follow_ups["overdue"]] == [
+        "Deal follow-up",
+        "Due 2026-11-30",
+        "Due 2026-12-02",
+    ]
+    assert [f["description"] for f in follow_ups["coming_up"]] == [
+        "Due 2026-12-03",
+        "Due 2026-12-10",
+    ]
     first = follow_ups["overdue"][0]
     assert first["deal"]["name"] == "Late proposal" and first["contact"] is None
     assert follow_ups["coming_up"][0]["contact"]["name"] == "Priya Shah"
@@ -117,7 +152,12 @@ def test_r19_figures_change_after_a_deal_is_won(client, known, monkeypatch):
 
 
 def test_r10_figures_change_after_a_follow_up_is_added_and_marked_done(client, known):
-    activity = make_activity(client, contact_id=known["contact"], description="Send the contract", follow_up_date="2026-12-04")
+    activity = make_activity(
+        client,
+        contact_id=known["contact"],
+        description="Send the contract",
+        follow_up_date="2026-12-04",
+    )
     coming_up = client.get("/api/dashboard").json()["follow_ups"]["coming_up"]
     assert "Send the contract" in [f["description"] for f in coming_up]
     client.patch(f"/api/activities/{activity['id']}", json={"done": True})

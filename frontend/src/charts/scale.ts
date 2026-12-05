@@ -6,7 +6,8 @@ export function niceMax(value: number): number {
   if (value <= 0) return 1;
   const padded = value * 1.08;
   const power = 10 ** Math.floor(Math.log10(padded));
-  const step = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find((s) => padded / power <= s + 1e-9) ?? 10;
+  const step =
+    [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find((s) => padded / power <= s + 1e-9) ?? 10;
   return step * power;
 }
 

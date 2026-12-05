@@ -42,8 +42,17 @@ describe("activity times (R4, R17)", () => {
   it("keeps an activity's exact time when only its wording is edited", async () => {
     const sent = captureSaves();
     const entry: TimelineEntry = {
-      kind: "activity", id: 3, at: "2026-12-01T10:00:30.500Z", description: "Old wording", type: "call",
-      follow_up_date: null, done: false, contact: null, deal: null, from_stage: null, to_stage: null,
+      kind: "activity",
+      id: 3,
+      at: "2026-12-01T10:00:30.500Z",
+      description: "Old wording",
+      type: "call",
+      follow_up_date: null,
+      done: false,
+      contact: null,
+      deal: null,
+      from_stage: null,
+      to_stage: null,
     };
     renderWithProviders(<ActivityForm entry={entry} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("Description"), " and more");
@@ -56,8 +65,17 @@ describe("activity times (R4, R17)", () => {
   it("keeps a stage change's exact time when only its wording is edited", async () => {
     const sent = captureSaves();
     const entry: TimelineEntry = {
-      kind: "stage_change", id: 4, at: "2026-12-01T10:00:30.500Z", description: "Moved from New to Qualified",
-      type: null, follow_up_date: null, done: null, contact: null, deal: null, from_stage: "new", to_stage: "qualified",
+      kind: "stage_change",
+      id: 4,
+      at: "2026-12-01T10:00:30.500Z",
+      description: "Moved from New to Qualified",
+      type: null,
+      follow_up_date: null,
+      done: null,
+      contact: null,
+      deal: null,
+      from_stage: "new",
+      to_stage: "qualified",
     };
     renderWithProviders(<StageChangeDialog entry={entry} onClose={() => {}} />);
     await userEvent.type(screen.getByLabelText("Wording"), " after the demo");

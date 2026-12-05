@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, type FormEvent } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { useSaveActivity } from "../api/hooks";
 import type { ActivityType } from "../api/types";
@@ -12,7 +12,11 @@ import { ActivityIcon } from "./ActivityIcon";
 import { Field } from "./FormDialog";
 
 /** The "Log activity" box on contact and deal pages (R17, D9). */
-export function ActivityComposer({ target }: { target: { contact_id: number } | { deal_id: number } }) {
+export function ActivityComposer({
+  target,
+}: {
+  target: { contact_id: number } | { deal_id: number };
+}) {
   const save = useSaveActivity();
   const blank = (): ActivityValues => ({
     type: "note",
@@ -24,8 +28,8 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
     resolver: zodResolver(activitySchema),
     defaultValues: blank(),
   });
-  const { register, handleSubmit, setValue, watch, reset, setError, formState } = form;
-  const type = watch("type");
+  const { register, handleSubmit, setValue, reset, setError, control, formState } = form;
+  const type = useWatch({ control, name: "type" });
   const errors = formState.errors;
 
   // Until the user changes the date and time, it means "now": the field keeps up with the
@@ -39,19 +43,32 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
   }, [setValue]);
   const whenField = register("occurred_at");
 
-  const onSubmit = handleSubmit((values) =>
-    save.mutate(
-      { body: { ...values, occurred_at: whenTouched.current ? values.occurred_at : new Date().toISOString(), ...target } },
-      {
-        onSuccess: () => {
-          toast.success("Activity logged");
-          whenTouched.current = false;
-          reset({ ...blank(), type: values.type });
+  const onSubmit = (event: FormEvent<HTMLFormElement>) =>
+    void handleSubmit((values) =>
+      save.mutate(
+        {
+          body: {
+            ...values,
+            occurred_at: whenTouched.current ? values.occurred_at : new Date().toISOString(),
+            ...target,
+          },
         },
-        onError: (error) => showSaveError(error, setError, ["type", "description", "occurred_at", "follow_up_date"]),
-      },
-    ),
-  );
+        {
+          onSuccess: () => {
+            toast.success("Activity logged");
+            whenTouched.current = false;
+            reset({ ...blank(), type: values.type });
+          },
+          onError: (error) =>
+            showSaveError(error, setError, [
+              "type",
+              "description",
+              "occurred_at",
+              "follow_up_date",
+            ]),
+        },
+      ),
+    )(event);
 
   return (
     <section className="panel composer" aria-label="Log activity">
@@ -72,7 +89,11 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
             </button>
           ))}
         </div>
-        <Field label="Description" htmlFor="composer-description" error={errors.description?.message}>
+        <Field
+          label="Description"
+          htmlFor="composer-description"
+          error={errors.description?.message}
+        >
           <textarea
             id="composer-description"
             className="textarea"
@@ -94,8 +115,17 @@ export function ActivityComposer({ target }: { target: { contact_id: number } | 
               }}
             />
           </Field>
-          <Field label="Follow up on" htmlFor="composer-follow-up" error={errors.follow_up_date?.message}>
-            <input id="composer-follow-up" className="input mono" type="date" {...register("follow_up_date")} />
+          <Field
+            label="Follow up on"
+            htmlFor="composer-follow-up"
+            error={errors.follow_up_date?.message}
+          >
+            <input
+              id="composer-follow-up"
+              className="input mono"
+              type="date"
+              {...register("follow_up_date")}
+            />
           </Field>
           <button type="submit" className="btn primary" disabled={save.isPending}>
             {save.isPending ? "Saving..." : "Log activity"}

@@ -21,7 +21,9 @@ def load(engine):
             "activities": [r._asdict() for r in conn.execute(select(activities))],
             "stage_changes": [
                 r._asdict()
-                for r in conn.execute(select(stage_changes).order_by(stage_changes.c.changed_at, stage_changes.c.id))
+                for r in conn.execute(
+                    select(stage_changes).order_by(stage_changes.c.changed_at, stage_changes.c.id)
+                )
             ],
         }
 
@@ -70,10 +72,16 @@ def test_r22_open_close_dates_mostly_in_the_next_4_months(engine):
 
 def test_r22_follow_ups_overdue_and_coming_up(engine):
     data = load(engine)
-    groups = Counter(rules.follow_up_group(a["follow_up_date"], a["done"], TODAY) for a in data["activities"])
+    groups = Counter(
+        rules.follow_up_group(a["follow_up_date"], a["done"], TODAY) for a in data["activities"]
+    )
     assert groups["overdue"] == 6
     assert groups["coming_up"] == 6
-    further = [a for a in data["activities"] if a["follow_up_date"] and a["follow_up_date"] > TODAY + timedelta(days=7)]
+    further = [
+        a
+        for a in data["activities"]
+        if a["follow_up_date"] and a["follow_up_date"] > TODAY + timedelta(days=7)
+    ]
     assert len(further) >= 2
     assert sum(1 for a in data["activities"] if a["follow_up_date"] and a["done"]) >= 5
 
@@ -99,7 +107,9 @@ def test_r5a_furthest_stage_matches_history(engine):
     for deal in data["deals"]:
         changes = history[deal["id"]]
         assert changes[0]["from_stage"] is None
-        assert changes[0]["description"] == rules.stage_change_description(None, changes[0]["to_stage"])
+        assert changes[0]["description"] == rules.stage_change_description(
+            None, changes[0]["to_stage"]
+        )
         assert changes[-1]["to_stage"] == deal["stage"]
         furthest = None
         for change in changes:

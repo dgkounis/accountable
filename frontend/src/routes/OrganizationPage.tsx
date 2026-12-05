@@ -1,19 +1,22 @@
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
-import { ApiError } from "../api/client";
 import { useOrganization, useTimeline, useToday } from "../api/hooks";
 import { StageChip, StatusChip } from "../components/Chips";
 import { ConfirmDelete, type DeleteTarget } from "../components/ConfirmDelete";
 import { Panel } from "../components/Panel";
-import { Details, RecordHeader, idParam } from "../components/RecordLayout";
-import { Empty, LoadError, Loading } from "../components/States";
-import { Timeline } from "../components/Timeline";
+import {
+  Details,
+  RecordHeader,
+  RecordTimeline,
+  idParam,
+  recordFallback,
+} from "../components/RecordLayout";
+import { Empty } from "../components/States";
 import { ContactForm } from "../forms/ContactForm";
 import { DealForm } from "../forms/DealForm";
 import { OrganizationForm } from "../forms/OrganizationForm";
 import { money, plural } from "../lib/format";
-import { NotFound } from "./NotFound";
 
 export function OrganizationPage() {
   const id = idParam(useParams().id);
@@ -25,9 +28,8 @@ export function OrganizationPage() {
   const [editing, setEditing] = useState<"org" | "contact" | "deal" | null>(null);
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
 
-  if (id === 0 || (org.error instanceof ApiError && org.error.status === 404)) return <NotFound what="organization" />;
-  if (org.isPending) return <Loading />;
-  if (org.isError) return <LoadError error={org.error} />;
+  const fallback = recordFallback(id, org, "organization");
+  if (fallback || !org.data) return fallback;
   const o = org.data;
   const openDeals = o.deals.filter((d) => d.stage !== "won" && d.stage !== "lost");
 
@@ -114,19 +116,23 @@ export function OrganizationPage() {
         </div>
         <div className="span-7 col">
           <Panel title="Timeline" subtitle="Everything on this organization's contacts and deals">
-            {timeline.isPending ? (
-              <Loading />
-            ) : timeline.isError ? (
-              <LoadError error={timeline.error} />
-            ) : (
-              <Timeline entries={timeline.data} viewing={{ kind: "organization", id: o.id }} today={today} />
-            )}
+            <RecordTimeline
+              timeline={timeline}
+              viewing={{ kind: "organization", id: o.id }}
+              today={today}
+            />
           </Panel>
         </div>
       </div>
-      {editing === "org" && <OrganizationForm open organization={o} onClose={() => setEditing(null)} />}
-      {editing === "contact" && <ContactForm open initialOrganizationId={o.id} onClose={() => setEditing(null)} />}
-      {editing === "deal" && <DealForm open initialOrganizationId={o.id} onClose={() => setEditing(null)} />}
+      {editing === "org" && (
+        <OrganizationForm open organization={o} onClose={() => setEditing(null)} />
+      )}
+      {editing === "contact" && (
+        <ContactForm open initialOrganizationId={o.id} onClose={() => setEditing(null)} />
+      )}
+      {editing === "deal" && (
+        <DealForm open initialOrganizationId={o.id} onClose={() => setEditing(null)} />
+      )}
       <ConfirmDelete
         target={deleting}
         onClose={() => setDeleting(null)}

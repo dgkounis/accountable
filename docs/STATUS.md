@@ -9,6 +9,7 @@ Install these once:
 - Node.js 24 or later (with npm)
 - [uv](https://docs.astral.sh/uv/), which also installs Python 3.12 for you
 - Google Chrome (the end-to-end tests use it)
+- [gitleaks](https://github.com/gitleaks/gitleaks#installing), for `npm run check` (on Windows: `winget install Gitleaks.Gitleaks`, then open a new terminal)
 
 ## Install
 
@@ -38,6 +39,14 @@ npm test
 This runs the backend tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright in Chrome) one after another. It runs all three even when one fails, and fails if any test fails. The end-to-end tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running.
 
 To run one suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
+
+## Check
+
+```
+npm run check
+```
+
+This runs every check, one after another, and fails if any fails: gitleaks (every commit on every branch, and the working copy, allowing the git-ignored `.env`), Prettier, ESLint, tsc, ruff format, ruff check, ty, then all the tests. The backend and frontend unit tests fail below 80% coverage. `npm run check:quick` runs the same checks without the end-to-end tests, and `npm run format` fixes the formatting.
 
 ## Reset the data
 
@@ -71,6 +80,19 @@ Tests: 151 backend, 76 frontend unit and 43 end-to-end. `npm test` passes from a
 - **Design check against option B**: compared the dashboard and pipeline with the mockup screenshots in Chrome and fixed what differed: the Pipeline icon in the top bar, round steps on the revenue chart's axis, the deals-won axis, funnel bar widths, the stage table (monospace, unbroken row lines), follow-up spacing, link weight, and the Add deal and Older deals styles.
 - **Fits any window size**: every page fills the window's width, and narrower windows rearrange (dashboard to two columns, then one; icon-only top bar; tables and the board scroll inside their own box) instead of scrolling the page sideways. `e2e/layout.spec.ts` checks every page from 1920 down to 768 px and resizing a live page.
 - **Docs reorganized for future changes**: the MVP's `intent.md` and `plan.md` moved to `docs/changes/mvp/`. `docs/spec.md` now describes the whole product as it stands today (problem statement included) and is the authority; each change keeps its intent and plan in `docs/changes/<branch name>/`. `AGENTS.md` and `docs/REVIEW.md` updated to match. No code changed.
+
+- **Checks (branch `harness`)**: `npm run check`, `npm run check:quick` and `npm run format`, as in "Check" above. Configs: `eslint.config.js` (recommended TypeScript, React Hooks and jsx-a11y rules, complexity 15), `.prettierrc.json`, `.gitleaks.toml`, `e2e/tsconfig.json`, ruff, ty and coverage in `pyproject.toml`, and Vitest coverage in `frontend/vite.config.ts`. ESLint replaces oxlint, which nothing ran. Fixed what the checks found without weakening a rule:
+  - the five functions over complexity 15 were split up, the record pages now share helpers in `RecordLayout.tsx`, and `seed` is four steps
+  - dialogs focus their first field through `FormDialog`'s `initialFocus` instead of `autoFocus`
+  - a pipeline card can take focus, and Enter opens the deal; Space picks it up (spec R18)
+  - new rows' ids come from `db.insert_row`, and the stage types live in `rules.py`
+  - unit coverage: backend 91%, frontend 96% of statements and 92% of branches, from 15 new frontend test files (one per page, plus the API, charts, components and forms)
+
+Tests: 151 backend, 241 frontend unit and 43 end-to-end.
+
+## Known bugs
+
+- [ ] In the deal form, choosing an organization with exactly one contact fills that contact in, but the "Main contact" box still shows "No main contact". Saving sends the contact anyway. It was there before the checks were added; a likely cause is the contact's option moving into the "At this organization" group as the list re-renders.
 
 ## Review findings (branch `mvp` against `main`, using `docs/REVIEW.md`)
 

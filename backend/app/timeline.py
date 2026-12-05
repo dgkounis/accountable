@@ -10,7 +10,9 @@ from backend.app.db import activities, contacts, deals, stage_changes
 from backend.app.schemas import Ref, TimelineEntry
 
 
-def _activity_entries(conn: Connection, where: ColumnElement[bool], limit: int | None = None) -> list[TimelineEntry]:
+def _activity_entries(
+    conn: Connection, where: ColumnElement[bool], limit: int | None = None
+) -> list[TimelineEntry]:
     stmt = (
         select(
             activities,
@@ -40,7 +42,9 @@ def _activity_entries(conn: Connection, where: ColumnElement[bool], limit: int |
     ]
 
 
-def _stage_change_entries(conn: Connection, where: ColumnElement[bool], limit: int | None = None) -> list[TimelineEntry]:
+def _stage_change_entries(
+    conn: Connection, where: ColumnElement[bool], limit: int | None = None
+) -> list[TimelineEntry]:
     stmt = (
         select(stage_changes, deals.c.name.label("deal_name"))
         .join(deals, stage_changes.c.deal_id == deals.c.id)

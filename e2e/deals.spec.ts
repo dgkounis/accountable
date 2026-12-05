@@ -23,7 +23,10 @@ test.describe("deals table (criteria 2, 3, 4)", () => {
     const dialog = page.getByRole("dialog", { name: "New deal" });
     await dialog.getByLabel("Name").fill("Dock scheduling pilot");
     await dialog.getByLabel("Organization").selectOption({ label: "Halvorsen Freight" });
-    await expect(dialog.getByLabel("Main contact").locator("optgroup").first()).toHaveAttribute("label", "At this organization");
+    await expect(dialog.getByLabel("Main contact").locator("optgroup").first()).toHaveAttribute(
+      "label",
+      "At this organization",
+    );
     await dialog.getByLabel("Main contact").selectOption({ label: "Ngozi Okoye" });
     await dialog.getByLabel("Value (USD)").fill("-4");
     await dialog.getByRole("button", { name: "Add deal" }).click();
@@ -46,9 +49,15 @@ test.describe("deals table (criteria 2, 3, 4)", () => {
     await page.getByRole("searchbox").fill("");
     await expect(rows(page)).toHaveCount(25);
     await table(page).getByRole("button", { name: "Value" }).click();
-    await expect(table(page).getByRole("columnheader", { name: "Value" })).toHaveAttribute("aria-sort", "ascending");
+    await expect(table(page).getByRole("columnheader", { name: "Value" })).toHaveAttribute(
+      "aria-sort",
+      "ascending",
+    );
     await table(page).getByRole("button", { name: "Value" }).click();
-    await expect(table(page).getByRole("columnheader", { name: "Value" })).toHaveAttribute("aria-sort", "descending");
+    await expect(table(page).getByRole("columnheader", { name: "Value" })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
     await expect(rows(page).first()).toContainText("$150,000");
 
     await page.getByRole("searchbox").fill("dock sched");
@@ -64,7 +73,9 @@ test.describe("deals table (criteria 2, 3, 4)", () => {
     await page.getByRole("button", { name: "Actions for Dock scheduling pilot" }).click();
     await page.getByRole("menuitem", { name: "Delete" }).click();
     const confirm = page.getByRole("alertdialog", { name: "Delete Dock scheduling pilot?" });
-    await expect(confirm).toContainText("This also deletes its stage history. This can't be undone.");
+    await expect(confirm).toContainText(
+      "This also deletes its stage history. This can't be undone.",
+    );
     await confirm.getByRole("button", { name: "Delete" }).click();
     await expect(page.getByText("No matches for ‘dock sched’")).toBeVisible();
   });
@@ -80,9 +91,13 @@ test.describe("deals table (criteria 2, 3, 4)", () => {
     await expect(cell.locator(".late-text")).toHaveCSS("color", "rgb(196, 42, 80)");
   });
 
-  test("changing the stage in the form updates the probability and, for Won, the close date (R7)", async ({ page }) => {
+  test("changing the stage in the form updates the probability and, for Won, the close date (R7)", async ({
+    page,
+  }) => {
     const meta = await apiGet<{ today: string }>("/meta");
-    const deal = (await apiGet<Deal[]>("/deals")).find((d) => d.stage === "negotiation" && !d.is_late)!;
+    const deal = (await apiGet<Deal[]>("/deals")).find(
+      (d) => d.stage === "negotiation" && !d.is_late,
+    )!;
     await page.goto(`/deals?q=${encodeURIComponent(deal.name)}`);
     await page.getByRole("button", { name: `Actions for ${deal.name}` }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
@@ -113,22 +128,45 @@ async function countLateOnFirstPage(): Promise<number> {
   return sorted.slice(0, 25).filter((d) => d.is_late).length;
 }
 
-test("the deal page shows stage, probability, expected revenue and the late warning, with Edit and Delete (R16)", async ({ page }) => {
-  const deal = (await apiGet<(Deal & { value: number; expected_revenue: number; organization_name: string; contact_name: string })[]>("/deals")).find(
-    (d) => d.is_late,
-  )!;
+test("the deal page shows stage, probability, expected revenue and the late warning, with Edit and Delete (R16)", async ({
+  page,
+}) => {
+  const deal = (
+    await apiGet<
+      (Deal & {
+        value: number;
+        expected_revenue: number;
+        organization_name: string;
+        contact_name: string;
+      })[]
+    >("/deals")
+  ).find((d) => d.is_late)!;
   await page.goto(`/deals?q=${encodeURIComponent(deal.name)}`);
   // Click the close-date cell: the middle of the row is the organization link
   await rows(page).first().locator("td").first().click();
   await expect(page).toHaveURL(new RegExp(`/deals/${deal.id}$`));
-  await expect(page.getByTestId("deal-stats")).toContainText(deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1));
+  await expect(page.getByTestId("deal-stats")).toContainText(
+    deal.stage.charAt(0).toUpperCase() + deal.stage.slice(1),
+  );
   await expect(page.getByTestId("deal-probability")).toHaveText(`${deal.probability}%`);
   await expect(page.getByTestId("deal-expected")).toHaveText(
-    new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(deal.expected_revenue),
+    new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(deal.expected_revenue),
   );
   await expect(page.getByTestId("late-banner")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Organization" }).getByRole("link", { name: deal.organization_name })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Main contact" }).getByRole("link", { name: deal.contact_name })).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Organization" })
+      .getByRole("link", { name: deal.organization_name }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole("region", { name: "Main contact" })
+      .getByRole("link", { name: deal.contact_name }),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "Edit" }).click();
   const edit = page.getByRole("dialog", { name: "Edit deal" });
@@ -138,7 +176,10 @@ test("the deal page shows stage, probability, expected revenue and the late warn
   await expect(page.getByTestId("late-banner")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("alertdialog", { name: `Delete ${deal.name}?` }).getByRole("button", { name: "Delete" }).click();
+  await page
+    .getByRole("alertdialog", { name: `Delete ${deal.name}?` })
+    .getByRole("button", { name: "Delete" })
+    .click();
   await expect(page).toHaveURL(/\/deals$/);
   await page.reload();
   await page.getByRole("searchbox").fill(deal.name);

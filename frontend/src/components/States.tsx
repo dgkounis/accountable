@@ -16,7 +16,11 @@ export function LoadError({ error }: { error: unknown }) {
   return (
     <div className="empty" role="alert">
       <p>{errorMessage(error)}</p>
-      <button type="button" className="btn small" onClick={() => qc.refetchQueries({ type: "active" })}>
+      <button
+        type="button"
+        className="btn small"
+        onClick={() => qc.refetchQueries({ type: "active" })}
+      >
         Try again
       </button>
     </div>

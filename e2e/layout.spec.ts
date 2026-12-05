@@ -35,9 +35,15 @@ function measure(page: Page): Promise<Fit> {
 async function expectFitsWindow(page: Page, where: string) {
   const fit = await measure(page);
   expect(fit.pageScrollsSideways, `${where}: the page scrolls sideways`).toBe(false);
-  for (const [name, b] of [["top bar", fit.topbar], ["content", fit.content]] as const) {
+  for (const [name, b] of [
+    ["top bar", fit.topbar],
+    ["content", fit.content],
+  ] as const) {
     expect(Math.abs(b.left - fit.pad), `${where}: ${name} starts at the padding`).toBeLessThan(1);
-    expect(Math.abs(fit.window - fit.pad - b.right), `${where}: ${name} reaches the padding on the right`).toBeLessThan(1);
+    expect(
+      Math.abs(fit.window - fit.pad - b.right),
+      `${where}: ${name} reaches the padding on the right`,
+    ).toBeLessThan(1);
   }
 }
 
@@ -56,11 +62,16 @@ test.describe("pages fit the window at any width", () => {
     ["organizations", async () => "/organizations"],
     ["a deal", async () => `/deals/${(await apiGet<{ id: number }[]>("/deals"))[0].id}`],
     ["a contact", async () => `/contacts/${(await apiGet<{ id: number }[]>("/contacts"))[0].id}`],
-    ["an organization", async () => `/organizations/${(await apiGet<{ id: number }[]>("/organizations"))[0].id}`],
+    [
+      "an organization",
+      async () => `/organizations/${(await apiGet<{ id: number }[]>("/organizations"))[0].id}`,
+    ],
   ];
 
   for (const [name, path] of pages) {
-    test(`${name} fills the window from ${WIDTHS[0]} down to ${WIDTHS.at(-1)} px wide`, async ({ page }) => {
+    test(`${name} fills the window from ${WIDTHS[0]} down to ${WIDTHS.at(-1)} px wide`, async ({
+      page,
+    }) => {
       const url = await path();
       for (const width of WIDTHS) {
         await page.setViewportSize({ width, height: 900 });
@@ -72,7 +83,9 @@ test.describe("pages fit the window at any width", () => {
 });
 
 test.describe("resizing the window", () => {
-  test("the dashboard follows the window as it changes size, without reloading", async ({ page }) => {
+  test("the dashboard follows the window as it changes size, without reloading", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await open(page, "/");
     const chart = page.getByRole("img", { name: "Revenue won by month" }).locator("svg").first();
@@ -89,12 +102,18 @@ test.describe("resizing the window", () => {
     const follow = page.getByRole("region", { name: "Follow-ups" });
     const revenue = page.getByRole("region", { name: "Revenue won" });
     await expect
-      .poll(async () => (await follow.boundingBox())!.y >= (await revenue.boundingBox())!.y + (await revenue.boundingBox())!.height)
+      .poll(
+        async () =>
+          (await follow.boundingBox())!.y >=
+          (await revenue.boundingBox())!.y + (await revenue.boundingBox())!.height,
+      )
       .toBe(true);
     await expectFitsWindow(page, "dashboard after narrowing");
   });
 
-  test("the pipeline board scrolls by itself when the window is too narrow for its columns", async ({ page }) => {
+  test("the pipeline board scrolls by itself when the window is too narrow for its columns", async ({
+    page,
+  }) => {
     const board = page.getByTestId("board");
     const scrolls = () => board.evaluate((el) => el.scrollWidth > el.clientWidth);
 
@@ -110,10 +129,14 @@ test.describe("resizing the window", () => {
     await expectFitsWindow(page, "pipeline at 1024 px");
     // The columns keep the widths the design asks for (concern 7)
     expect((await page.getByTestId("column-new").boundingBox())!.width).toBeGreaterThanOrEqual(209);
-    expect((await page.getByTestId("column-lost").boundingBox())!.width).toBeGreaterThanOrEqual(195);
+    expect((await page.getByTestId("column-lost").boundingBox())!.width).toBeGreaterThanOrEqual(
+      195,
+    );
   });
 
-  test("in a narrow window the top bar shows icons, and each still names its section", async ({ page }) => {
+  test("in a narrow window the top bar shows icons, and each still names its section", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 800, height: 900 });
     await open(page, "/");
     const nav = page.getByRole("navigation");

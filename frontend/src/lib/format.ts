@@ -9,7 +9,11 @@ import {
   parseISO,
 } from "date-fns";
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
 
 /** "$48,000" */
 export function money(value: number): string {
@@ -39,7 +43,9 @@ export function localToday(now: Date = new Date()): string {
 /** "22 Dec", or "26 Feb 2027" when the date isn't in the same year as today. */
 export function shortDate(iso: string, today: string, alwaysYear = false): string {
   const date = parseISO(iso);
-  return alwaysYear || !isSameYear(date, parseISO(today)) ? format(date, "d MMM yyyy") : format(date, "d MMM");
+  return alwaysYear || !isSameYear(date, parseISO(today))
+    ? format(date, "d MMM yyyy")
+    : format(date, "d MMM");
 }
 
 /** "22 Dec 2026" */
@@ -57,7 +63,8 @@ export function timeAgo(isoDateTime: string, now: Date = new Date()): string {
   const at = parseISO(isoDateTime);
   const minutes = differenceInMinutes(now, at);
   if (minutes < 1) return "Just now";
-  if (isSameDay(at, now)) return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+  if (isSameDay(at, now))
+    return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
   if (isYesterday(at) || differenceInCalendarDays(now, at) === 1) return "Yesterday";
   const days = differenceInCalendarDays(now, at);
   if (days > 1 && days < 7) return `${days} days ago`;
@@ -72,7 +79,9 @@ export function dueLabel(followUpDate: string, today: string): string {
   if (days === -1) return "1 day overdue";
   if (days === 0) return "Due today";
   if (days === 1) return "Due tomorrow";
-  return isSameYear(due, parseISO(today)) ? `Due ${format(due, "EEE d MMM")}` : `Due ${format(due, "EEE d MMM yyyy")}`;
+  return isSameYear(due, parseISO(today))
+    ? `Due ${format(due, "EEE d MMM")}`
+    : `Due ${format(due, "EEE d MMM yyyy")}`;
 }
 
 export function isOverdue(followUpDate: string, today: string): boolean {
@@ -109,8 +118,26 @@ export function plural(count: number, one: string, many = `${one}s`): string {
 }
 
 const WORDS = [
-  "No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
-  "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen",
+  "No",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
 ];
 const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
 

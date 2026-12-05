@@ -1,10 +1,10 @@
 """Organization endpoints (D3)."""
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlalchemy import Connection, case, delete, func, insert, select, update
+from sqlalchemy import Connection, case, delete, func, select, update
 
 from backend.app import clock, rules
-from backend.app.db import Conn, contacts, deals, organizations
+from backend.app.db import Conn, contacts, deals, insert_row, organizations
 from backend.app.routers.contacts import list_contacts
 from backend.app.routers.deals import list_deals
 from backend.app.schemas import (
@@ -65,7 +65,9 @@ def _organization_out(row) -> OrganizationOut:
 
 
 def _get_organization_out(conn: Connection, organization_id: int) -> OrganizationOut:
-    row = conn.execute(_select_organizations().where(organizations.c.id == organization_id)).one_or_none()
+    row = conn.execute(
+        _select_organizations().where(organizations.c.id == organization_id)
+    ).one_or_none()
     if row is None:
         raise HTTPException(404, "Organization not found")
     return _organization_out(row)
@@ -79,9 +81,7 @@ def get_organizations(conn: Conn) -> list[OrganizationOut]:
 @router.post("", status_code=201)
 def create_organization(body: OrganizationCreate, conn: Conn) -> OrganizationOut:
     now = clock.now()
-    new_id = conn.execute(
-        insert(organizations).values(**body.model_dump(), created_at=now, updated_at=now)
-    ).inserted_primary_key[0]
+    new_id = insert_row(conn, organizations, **body.model_dump(), created_at=now, updated_at=now)
     return _get_organization_out(conn, new_id)
 
 
@@ -96,11 +96,15 @@ def get_organization(organization_id: int, conn: Conn) -> OrganizationDetail:
 
 
 @router.patch("/{organization_id}")
-def update_organization(organization_id: int, body: OrganizationUpdate, conn: Conn) -> OrganizationOut:
+def update_organization(
+    organization_id: int, body: OrganizationUpdate, conn: Conn
+) -> OrganizationOut:
     _get_organization_out(conn, organization_id)
     data = body.model_dump(exclude_unset=True)
     if data:
-        conn.execute(update(organizations).where(organizations.c.id == organization_id).values(**data))
+        conn.execute(
+            update(organizations).where(organizations.c.id == organization_id).values(**data)
+        )
     return _get_organization_out(conn, organization_id)
 
 
@@ -116,7 +120,9 @@ def delete_organization(organization_id: int, conn: Conn) -> Response:
 def get_delete_impact(organization_id: int, conn: Conn) -> OrganizationDeleteImpact:
     _get_organization_out(conn, organization_id)
     contact_count = conn.execute(
-        select(func.count()).select_from(contacts).where(contacts.c.organization_id == organization_id)
+        select(func.count())
+        .select_from(contacts)
+        .where(contacts.c.organization_id == organization_id)
     ).scalar_one()
     deal_count = conn.execute(
         select(func.count()).select_from(deals).where(deals.c.organization_id == organization_id)

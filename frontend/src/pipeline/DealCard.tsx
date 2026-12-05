@@ -1,4 +1,5 @@
-import type { CSSProperties, MouseEvent, Ref } from "react";
+import type { DraggableAttributes, DraggableSyntheticListeners } from "@dnd-kit/core";
+import type { CSSProperties, KeyboardEvent, MouseEvent, Ref } from "react";
 import { Link } from "react-router";
 import type { Deal } from "../api/types";
 import { LateTag } from "../components/Chips";
@@ -16,7 +17,8 @@ export interface DealCardProps {
   innerRef?: Ref<HTMLDivElement>;
   style?: CSSProperties;
   /** dnd-kit's attributes and listeners, spread onto the card. */
-  dragProps?: Record<string, unknown>;
+  dragAttributes?: DraggableAttributes;
+  dragListeners?: DraggableSyntheticListeners;
 }
 
 /**
@@ -24,16 +26,41 @@ export interface DealCardProps {
  * a probability bar and the close date; a late deal gets a Raspberry ring, date and tag.
  * Won and Lost cards are compact: name, full value and close date.
  */
-export function DealCard({ deal, today, lifted, placeholder, onOpen, innerRef, style, dragProps }: DealCardProps) {
+export function DealCard({
+  deal,
+  today,
+  lifted,
+  placeholder,
+  onOpen,
+  innerRef,
+  style,
+  dragAttributes,
+  dragListeners,
+}: DealCardProps) {
   const open = isOpen(deal.stage);
   const stage = stageInfo(deal.stage);
   const late = open && deal.is_late;
-  const classes = ["deal-card", open ? "" : "compact", late ? "late" : "", lifted ? "lifted" : "", placeholder ? "placeholder" : ""]
+  const classes = [
+    "deal-card",
+    open ? "" : "compact",
+    late ? "late" : "",
+    lifted ? "lifted" : "",
+    placeholder ? "placeholder" : "",
+  ]
     .filter(Boolean)
     .join(" ");
   const onClick = (event: MouseEvent) => {
     if ((event.target as HTMLElement).closest("a")) return;
     onOpen?.(deal);
+  };
+  // Enter opens the deal, as a click does; Space picks the card up (the board's keyboard
+  // sensor). While the card is being dragged, Enter drops it instead.
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Enter" && !placeholder) {
+      onOpen?.(deal);
+      return;
+    }
+    dragListeners?.onKeyDown?.(event);
   };
   const date = deal.close_date ? shortDate(deal.close_date, today) : null;
   const who = [deal.organization_name, deal.contact_name].filter(Boolean).join(" · ");
@@ -46,8 +73,12 @@ export function DealCard({ deal, today, lifted, placeholder, onOpen, innerRef, s
       data-testid="deal-card"
       data-deal-id={deal.id}
       data-late={late ? "" : undefined}
+      role="button"
+      tabIndex={0}
       onClick={onClick}
-      {...dragProps}
+      {...dragAttributes}
+      {...dragListeners}
+      onKeyDown={onKeyDown}
       aria-label={`${deal.name}, ${money(deal.value)}${late ? ", late" : ""}`}
     >
       {open ? (
@@ -74,7 +105,9 @@ export function DealCard({ deal, today, lifted, placeholder, onOpen, innerRef, s
             {deal.name}
           </Link>
           <div className="card-who">
-            <span className="mono" style={{ color: "var(--ink)" }}>{money(deal.value)}</span>
+            <span className="mono" style={{ color: "var(--ink)" }}>
+              {money(deal.value)}
+            </span>
             {date && <> · {date}</>}
           </div>
         </>

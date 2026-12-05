@@ -30,7 +30,10 @@ export function Contacts() {
     for (const s of STATUSES) c[s.key] = all.filter((x) => x.status === s.key).length;
     return c;
   }, [all]);
-  const shown = useMemo(() => (status ? all.filter((c) => c.status === status) : all), [all, status]);
+  const shown = useMemo(
+    () => (status ? all.filter((c) => c.status === status) : all),
+    [all, status],
+  );
 
   const setStatus = (next: Status | null) =>
     setParams(
@@ -78,8 +81,20 @@ export function Contacts() {
           <span className="muted">None</span>
         ),
     },
-    { id: "job_title", accessorFn: (c) => c.job_title ?? undefined, header: "Job title", sortFn: "text", sortUndefined: "last" },
-    { id: "email", accessorFn: (c) => c.email ?? undefined, header: "Email", sortFn: "text", sortUndefined: "last" },
+    {
+      id: "job_title",
+      accessorFn: (c) => c.job_title ?? undefined,
+      header: "Job title",
+      sortFn: "text",
+      sortUndefined: "last",
+    },
+    {
+      id: "email",
+      accessorFn: (c) => c.email ?? undefined,
+      header: "Email",
+      sortFn: "text",
+      sortUndefined: "last",
+    },
     {
       id: "phone",
       accessorFn: (c) => c.phone ?? undefined,
@@ -97,7 +112,9 @@ export function Contacts() {
         <RowActions
           label={row.original.name}
           onEdit={() => setEditing(row.original)}
-          onDelete={() => setDeleting({ kind: "contacts", id: row.original.id, name: row.original.name })}
+          onDelete={() =>
+            setDeleting({ kind: "contacts", id: row.original.id, name: row.original.name })
+          }
         />
       ),
     },
@@ -109,7 +126,12 @@ export function Contacts() {
         All <span className="count">{counts.all}</span>
       </button>
       {STATUSES.map((s) => (
-        <button key={s.key} type="button" aria-pressed={status === s.key} onClick={() => setStatus(s.key)}>
+        <button
+          key={s.key}
+          type="button"
+          aria-pressed={status === s.key}
+          onClick={() => setStatus(s.key)}
+        >
           {s.plural} <span className="count">{counts[s.key]}</span>
         </button>
       ))}
@@ -149,12 +171,20 @@ export function Contacts() {
                 </button>
               }
             >
-              {status ? "No contacts with this status yet." : "No contacts yet. Add the people you deal with."}
+              {status
+                ? "No contacts with this status yet."
+                : "No contacts yet. Add the people you deal with."}
             </Empty>
           }
         />
       )}
-      {editing && <ContactForm open contact={editing === "new" ? undefined : editing} onClose={() => setEditing(null)} />}
+      {editing && (
+        <ContactForm
+          open
+          contact={editing === "new" ? undefined : editing}
+          onClose={() => setEditing(null)}
+        />
+      )}
       <ConfirmDelete target={deleting} onClose={() => setDeleting(null)} />
     </>
   );

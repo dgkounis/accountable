@@ -11,7 +11,15 @@ from fastapi.responses import JSONResponse
 
 from backend.app import config, seed
 from backend.app.db import create_db_engine, upgrade_database
-from backend.app.routers import activities, contacts, dashboard, deals, meta, organizations, stage_changes
+from backend.app.routers import (
+    activities,
+    contacts,
+    dashboard,
+    deals,
+    meta,
+    organizations,
+    stage_changes,
+)
 
 
 def create_app(database_url: str | None = None, *, load_sample_data: bool = True) -> FastAPI:
@@ -35,7 +43,7 @@ def create_app(database_url: str | None = None, *, load_sample_data: bool = True
             engine.dispose()
 
     app = FastAPI(title="Accountable", version="0.1.0", lifespan=lifespan)
-    app.add_exception_handler(RequestValidationError, _validation_error)
+    app.exception_handler(RequestValidationError)(_validation_error)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=config.allowed_hosts())
     for module in (meta, organizations, contacts, deals, activities, stage_changes, dashboard):
         app.include_router(module.router)
@@ -55,14 +63,18 @@ async def _validation_error(_request: Request, exc: RequestValidationError) -> J
         elif kind == "greater_than_equal":
             message = f"Enter {limit} or more"
         elif kind == "less_than_equal":
-            message = f"Enter {limit:,} or less" if isinstance(limit, int) else "Enter a smaller number"
+            message = (
+                f"Enter {limit:,} or less" if isinstance(limit, int) else "Enter a smaller number"
+            )
         elif kind in ("int_parsing", "int_from_float", "int_type"):
             message = "Enter a whole number"
         elif kind in ("date_from_datetime_parsing", "date_parsing", "date_type"):
             message = "Enter a valid date"
         elif kind == "timezone_aware":
             message = "Enter a date and time with a time zone"
-        errors.append({"loc": list(error.get("loc", [])), "msg": message, "type": error.get("type")})
+        errors.append(
+            {"loc": list(error.get("loc", [])), "msg": message, "type": error.get("type")}
+        )
     return JSONResponse(status_code=422, content={"detail": errors})
 
 

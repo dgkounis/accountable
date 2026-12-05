@@ -19,6 +19,13 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 - `npm test` runs every test: backend unit (pytest), frontend unit (Vitest) and end-to-end (Playwright, which starts the app itself on its own ports and database). It runs all three even if one fails, and exits non-zero if any test fails.
 - Run one suite with `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
-- Run `npm test` before calling a piece of work done, and fix failures until it passes.
+- `npm test` also measures unit test coverage and fails below 80% for the backend or the frontend.
+
+## Checks
+
+- `npm run check` runs every check and fails if any fails: gitleaks (every commit on every branch, plus the working copy, allowing the git-ignored `.env`), Prettier, ESLint (recommended TypeScript, React Hooks and accessibility rules, complexity at most 15), tsc, ruff format, ruff check (C901 complexity at most 15), ty, then `npm test` with coverage.
+- `npm run check:quick` runs the same checks without the end-to-end tests.
+- `npm run format` fixes the formatting (Prettier and ruff format).
+- Run `npm run check` before calling a piece of work done, and fix failures until it passes. Fix what a check finds instead of weakening a rule: no disable comments and no loosened settings. If a rule doesn't suit the project, ask first.
 
 Update `docs/STATUS.md` when you finish a piece of work

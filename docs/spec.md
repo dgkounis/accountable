@@ -107,7 +107,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 - When a card moves, every total updates straight away, and the change is then saved. If saving fails, the card goes back to where it was and a message explains what happened.
 - Each column has an "Add deal" button that opens the new-deal form with the stage filled in. The new deal goes to the top of that column.
 - A card shows the deal name, organization, value, probability and close date. Late deals have a Raspberry "Late" tag and their close date in Raspberry. Clicking a card opens the deal.
-- Cards can also be moved with the keyboard (dnd-kit's keyboard sensor).
+- Cards can also be moved with the keyboard (dnd-kit's keyboard sensor): Space picks up the focused card, the arrow keys move it, Space or Enter drops it and Escape cancels. Enter on a card that isn't being moved opens the deal.
 
 **R19 Dashboard**: see D7 for the layout. The figures are:
 - Open pipeline (total value of open deals), expected revenue (R9), revenue won in the last 12 months, and win rate in the last 12 months (won deals divided by won plus lost deals, by close date).

@@ -1,10 +1,9 @@
 """Migrations build exactly the tables in db.py (R20, D1)."""
 
+import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from sqlalchemy import inspect
-
-import pytest
 
 from backend.app.db import create_db_engine, metadata, upgrade_database
 from backend.tests.conftest import sqlite_url
@@ -37,11 +36,15 @@ def test_r20_constraints_and_indexes_exist(engine):
         "stage_changes",
     }
     for table in metadata.sorted_tables:
-        expected_checks = {c.name for c in table.constraints if c.__class__.__name__ == "CheckConstraint"}
+        expected_checks = {
+            c.name for c in table.constraints if c.__class__.__name__ == "CheckConstraint"
+        }
         actual_checks = {c["name"] for c in inspector.get_check_constraints(table.name)}
         assert expected_checks == actual_checks, table.name
 
-        expected_fks = {(fk.parent.name, fk.column.table.name, fk.ondelete) for fk in table.foreign_keys}
+        expected_fks = {
+            (fk.parent.name, fk.column.table.name, fk.ondelete) for fk in table.foreign_keys
+        }
         actual_fks = {
             (fk["constrained_columns"][0], fk["referred_table"], fk["options"].get("ondelete"))
             for fk in inspector.get_foreign_keys(table.name)

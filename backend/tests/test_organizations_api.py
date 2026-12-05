@@ -6,7 +6,12 @@ from backend.tests.helpers import errors_by_field, make_activity, make_contact, 
 
 
 def test_r1_create_and_read(client):
-    org = make_org(client, website="https://acme.example", industry="Logistics", notes="Two warehouses.\nBusy in spring.")
+    org = make_org(
+        client,
+        website="https://acme.example",
+        industry="Logistics",
+        notes="Two warehouses.\nBusy in spring.",
+    )
     assert org["name"] == "Acme Logistics"
     assert org["website"] == "https://acme.example"
     assert org["notes"] == "Two warehouses.\nBusy in spring."
@@ -23,7 +28,10 @@ def test_r1_only_name_is_required_and_blank_fields_become_empty(client):
 
 def test_r1_name_required(client):
     assert "name" in errors_by_field(client.post("/api/organizations", json={}))
-    assert errors_by_field(client.post("/api/organizations", json={"name": "   "}))["name"] == "Enter a name"
+    assert (
+        errors_by_field(client.post("/api/organizations", json={"name": "   "}))["name"]
+        == "Enter a name"
+    )
 
 
 def test_r1_name_at_most_200_characters(client):
@@ -32,9 +40,14 @@ def test_r1_name_at_most_200_characters(client):
     assert "200" in errors["name"]
 
 
-@pytest.mark.parametrize("website", ["acme.example", "ftp://acme.example", "https://", "http://acme", "https://acme .example"])
+@pytest.mark.parametrize(
+    "website",
+    ["acme.example", "ftp://acme.example", "https://", "http://acme", "https://acme .example"],
+)
 def test_r1_website_must_be_valid(client, website):
-    errors = errors_by_field(client.post("/api/organizations", json={"name": "Acme", "website": website}))
+    errors = errors_by_field(
+        client.post("/api/organizations", json={"name": "Acme", "website": website})
+    )
     assert "web address" in errors["website"]
 
 
@@ -72,11 +85,18 @@ def test_detail_includes_contacts_and_deals(client):
 
 def test_update(client):
     org = make_org(client)
-    response = client.patch(f"/api/organizations/{org['id']}", json={"industry": "Freight", "website": None})
+    response = client.patch(
+        f"/api/organizations/{org['id']}", json={"industry": "Freight", "website": None}
+    )
     assert response.status_code == 200
     assert response.json()["industry"] == "Freight"
     assert response.json()["name"] == "Acme Logistics"
-    assert errors_by_field(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))["name"] == "Enter a name"
+    assert (
+        errors_by_field(client.patch(f"/api/organizations/{org['id']}", json={"name": None}))[
+            "name"
+        ]
+        == "Enter a name"
+    )
     assert client.patch("/api/organizations/999", json={"name": "X"}).status_code == 404
 
 

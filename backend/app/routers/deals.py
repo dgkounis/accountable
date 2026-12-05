@@ -9,7 +9,15 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
 
 from backend.app import clock, rules
-from backend.app.db import Conn, activities, contacts, deals, organizations, stage_changes
+from backend.app.db import (
+    Conn,
+    activities,
+    contacts,
+    deals,
+    insert_row,
+    organizations,
+    stage_changes,
+)
 from backend.app.schemas import (
     DealCreate,
     DealDeleteImpact,
@@ -80,11 +88,15 @@ def _get_deal_out(conn: Connection, deal_id: int) -> DealOut:
 
 def _check_links(conn: Connection, data: dict) -> None:
     if data.get("organization_id") is not None:
-        found = conn.execute(select(organizations.c.id).where(organizations.c.id == data["organization_id"])).first()
+        found = conn.execute(
+            select(organizations.c.id).where(organizations.c.id == data["organization_id"])
+        ).first()
         if found is None:
             raise field_error("organization_id", "Choose an organization that exists")
     if data.get("contact_id") is not None:
-        found = conn.execute(select(contacts.c.id).where(contacts.c.id == data["contact_id"])).first()
+        found = conn.execute(
+            select(contacts.c.id).where(contacts.c.id == data["contact_id"])
+        ).first()
         if found is None:
             raise field_error("contact_id", "Choose a contact that exists")
 
@@ -99,7 +111,9 @@ def _write_positions(conn: Connection, ids: list[int]) -> None:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(position=position))
 
 
-def _record_stage_change(conn: Connection, deal_id: int, from_stage: str | None, to_stage: str) -> None:
+def _record_stage_change(
+    conn: Connection, deal_id: int, from_stage: str | None, to_stage: str
+) -> None:
     conn.execute(
         insert(stage_changes).values(
             deal_id=deal_id,
@@ -162,21 +176,23 @@ def create_deal(body: DealCreate, conn: Conn) -> DealOut:
     if body.stage in rules.CLOSED_STAGES and body.close_date is None:
         raise field_error("close_date", "Enter a close date for a won or lost deal")
     now = clock.now()
-    deal_id = conn.execute(
-        insert(deals).values(
-            name=body.name,
-            organization_id=body.organization_id,
-            contact_id=body.contact_id,
-            stage=body.stage,
-            furthest_stage=rules.advance_furthest_stage(None, body.stage),
-            value_cents=body.value * 100,
-            probability=body.probability if body.probability is not None else rules.USUAL_PROBABILITY[body.stage],
-            close_date=body.close_date,
-            position=0,
-            created_at=now,
-            updated_at=now,
-        )
-    ).inserted_primary_key[0]
+    deal_id = insert_row(
+        conn,
+        deals,
+        name=body.name,
+        organization_id=body.organization_id,
+        contact_id=body.contact_id,
+        stage=body.stage,
+        furthest_stage=rules.advance_furthest_stage(None, body.stage),
+        value_cents=body.value * 100,
+        probability=body.probability
+        if body.probability is not None
+        else rules.USUAL_PROBABILITY[body.stage],
+        close_date=body.close_date,
+        position=0,
+        created_at=now,
+        updated_at=now,
+    )
     values = _change_stage(
         conn,
         deal_id=deal_id,
@@ -206,7 +222,11 @@ def update_deal(deal_id: int, body: DealUpdate, conn: Conn) -> DealOut:
     if "value" in data:
         data["value_cents"] = data.pop("value") * 100
     new_stage = data.get("stage", current.stage)
-    if new_stage == current.stage and new_stage in rules.CLOSED_STAGES and data.get("close_date", current.close_date) is None:
+    if (
+        new_stage == current.stage
+        and new_stage in rules.CLOSED_STAGES
+        and data.get("close_date", current.close_date) is None
+    ):
         raise field_error("close_date", "Enter a close date for a won or lost deal")
     if new_stage != current.stage:
         data.update(
@@ -235,7 +255,9 @@ def move_deal(deal_id: int, body: DealMove, conn: Conn) -> DealOut:
     """Put the deal at `index` in `stage` (0 is the top), applying R7 if the stage changed."""
     current = _get_deal_row(conn, deal_id)
     if body.stage == current.stage:
-        _write_positions(conn, rules.place_in_column(_column_ids(conn, body.stage), deal_id, body.index))
+        _write_positions(
+            conn, rules.place_in_column(_column_ids(conn, body.stage), deal_id, body.index)
+        )
         conn.execute(update(deals).where(deals.c.id == deal_id).values(updated_at=clock.now()))
     else:
         values = _change_stage(
@@ -276,4 +298,3 @@ def get_delete_impact(deal_id: int, conn: Conn) -> DealDeleteImpact:
 def get_timeline(deal_id: int, conn: Conn) -> list[TimelineEntry]:
     _get_deal_row(conn, deal_id)
     return deal_timeline(conn, deal_id)
-

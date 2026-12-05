@@ -5,7 +5,13 @@ import { useDeleteActivity, useDeleteStageChange } from "../api/hooks";
 import type { TimelineEntry } from "../api/types";
 
 /** Confirm deleting one timeline entry. It never changes the deal it belongs to (R11). */
-export function ConfirmEntryDelete({ entry, onClose }: { entry: TimelineEntry | null; onClose: () => void }) {
+export function ConfirmEntryDelete({
+  entry,
+  onClose,
+}: {
+  entry: TimelineEntry | null;
+  onClose: () => void;
+}) {
   const deleteActivity = useDeleteActivity();
   const deleteStageChange = useDeleteStageChange();
   const isStage = entry?.kind === "stage_change";
@@ -24,8 +30,14 @@ export function ConfirmEntryDelete({ entry, onClose }: { entry: TimelineEntry | 
     <Dialog.Root open={entry !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="dialog small" role="alertdialog" aria-describedby="entry-delete-body">
-          <Dialog.Title className="dialog-title">{isStage ? "Delete this stage change?" : "Delete this activity?"}</Dialog.Title>
+        <Dialog.Content
+          className="dialog small"
+          role="alertdialog"
+          aria-describedby="entry-delete-body"
+        >
+          <Dialog.Title className="dialog-title">
+            {isStage ? "Delete this stage change?" : "Delete this activity?"}
+          </Dialog.Title>
           <div className="dialog-body" id="entry-delete-body">
             <p>&ldquo;{entry?.description}&rdquo;</p>
             <p className="muted">
@@ -40,7 +52,12 @@ export function ConfirmEntryDelete({ entry, onClose }: { entry: TimelineEntry | 
                 Cancel
               </button>
             </Dialog.Close>
-            <button type="button" className="btn danger" onClick={confirm} disabled={mutation.isPending}>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={confirm}
+              disabled={mutation.isPending}
+            >
               Delete
             </button>
           </div>

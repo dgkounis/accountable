@@ -31,21 +31,29 @@ def test_r2_organization_is_optional(client):
 
 
 def test_r2_name_required(client):
-    assert errors_by_field(client.post("/api/contacts", json={"name": ""}))["name"] == "Enter a name"
+    assert (
+        errors_by_field(client.post("/api/contacts", json={"name": ""}))["name"] == "Enter a name"
+    )
 
 
-@pytest.mark.parametrize("email", ["priya", "priya@", "@acme.example", "priya@acme", "pri ya@acme.example"])
+@pytest.mark.parametrize(
+    "email", ["priya", "priya@", "@acme.example", "priya@acme", "pri ya@acme.example"]
+)
 def test_r2_email_format(client, email):
     errors = errors_by_field(client.post("/api/contacts", json={"name": "Priya", "email": email}))
     assert errors["email"] == "Enter a valid email address"
 
 
 def test_r2_status_must_be_allowed(client):
-    assert "status" in errors_by_field(client.post("/api/contacts", json={"name": "Priya", "status": "vip"}))
+    assert "status" in errors_by_field(
+        client.post("/api/contacts", json={"name": "Priya", "status": "vip"})
+    )
 
 
 def test_r2_organization_must_exist(client):
-    assert "organization_id" in errors_by_field(client.post("/api/contacts", json={"name": "Priya", "organization_id": 99}))
+    assert "organization_id" in errors_by_field(
+        client.post("/api/contacts", json={"name": "Priya", "organization_id": 99})
+    )
 
 
 def test_list_includes_organization_name(client):
@@ -66,10 +74,14 @@ def test_detail_includes_their_deals(client):
 
 def test_update(client):
     contact = make_contact(client)
-    response = client.patch(f"/api/contacts/{contact['id']}", json={"status": "qualified", "email": "p@x.example"})
+    response = client.patch(
+        f"/api/contacts/{contact['id']}", json={"status": "qualified", "email": "p@x.example"}
+    )
     assert response.json()["status"] == "qualified"
     assert response.json()["email"] == "p@x.example"
-    assert "status" in errors_by_field(client.patch(f"/api/contacts/{contact['id']}", json={"status": None}))
+    assert "status" in errors_by_field(
+        client.patch(f"/api/contacts/{contact['id']}", json={"status": None})
+    )
 
 
 def test_r11_delete_removes_activities_and_keeps_deals_with_no_main_contact(client):
@@ -78,7 +90,10 @@ def test_r11_delete_removes_activities_and_keeps_deals_with_no_main_contact(clie
     make_activity(client, contact_id=contact["id"])
     make_activity(client, contact_id=contact["id"], description="Second")
     deal_activity = make_activity(client, deal_id=deal["id"])
-    assert client.get(f"/api/contacts/{contact['id']}/delete-impact").json() == {"activities": 2, "deals": 1}
+    assert client.get(f"/api/contacts/{contact['id']}/delete-impact").json() == {
+        "activities": 2,
+        "deals": 1,
+    }
 
     assert client.delete(f"/api/contacts/{contact['id']}").status_code == 204
     assert client.get(f"/api/contacts/{contact['id']}").status_code == 404

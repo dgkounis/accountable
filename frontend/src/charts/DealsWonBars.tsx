@@ -15,20 +15,50 @@ export function DealsWonBars({ months }: { months: Month[] }) {
   return (
     <Measured height={230} label="Deals won by month">
       {(width) => (
-        <BarChart width={width} height={230} data={months} margin={{ top: 8, right: 4, bottom: 0, left: -20 }} barCategoryGap={4}>
+        <BarChart
+          width={width}
+          height={230}
+          data={months}
+          margin={{ top: 8, right: 4, bottom: 0, left: -20 }}
+          barCategoryGap={4}
+        >
           <CartesianGrid vertical={false} stroke={GRID} />
-          <XAxis dataKey="month" tickFormatter={monthInitial} tick={AXIS} tickLine={false} axisLine={false} interval={0} />
-          <YAxis domain={[0, top]} ticks={ticks} allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={40} />
+          <XAxis
+            dataKey="month"
+            tickFormatter={monthInitial}
+            tick={AXIS}
+            tickLine={false}
+            axisLine={false}
+            interval={0}
+          />
+          <YAxis
+            domain={[0, top]}
+            ticks={ticks}
+            allowDecimals={false}
+            tick={AXIS}
+            tickLine={false}
+            axisLine={false}
+            width={40}
+          />
           <Tooltip
             cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
             content={({ active, payload }) => {
               const row = active && payload?.[0] ? (payload[0].payload as Month) : null;
               return row ? (
-                <TipCard title={monthLong(row.month)} lines={[plural(row.deals_won, "deal") + " won", money(row.revenue_won)]} />
+                <TipCard
+                  title={monthLong(row.month)}
+                  lines={[plural(row.deals_won, "deal") + " won", money(row.revenue_won)]}
+                />
               ) : null;
             }}
           />
-          <Bar dataKey="deals_won" fill={SEA_GREEN} radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          <Bar
+            dataKey="deals_won"
+            fill={SEA_GREEN}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={18}
+            isAnimationActive={false}
+          />
         </BarChart>
       )}
     </Measured>

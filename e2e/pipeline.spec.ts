@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { apiGet, money } from "./api";
-import { expect, test } from "./fixtures";
+import { allowConsoleError, expect, test } from "./fixtures";
 
 interface Deal {
   id: number;
@@ -14,8 +14,10 @@ interface Deal {
 
 const column = (page: Page, stage: string) => page.getByTestId(`column-${stage}`);
 const card = (page: Page, name: string) => page.getByTestId("deal-card").filter({ hasText: name });
-const namesIn = (page: Page, stage: string) => column(page, stage).locator("[data-testid=deal-card] .card-name").allTextContents();
-const isMove = (url: string) => /\/api\/deals\/\d+\/move$/.test(url);
+const namesIn = (page: Page, stage: string) =>
+  column(page, stage).locator("[data-testid=deal-card] .card-name").allTextContents();
+const MOVE_URL = /\/api\/deals\/\d+\/move$/;
+const isMove = (url: string) => MOVE_URL.test(url);
 
 /**
  * The middle of `target` where the page lays it out, leaving out the shift dnd-kit gives cards
@@ -30,7 +32,12 @@ const layoutMiddle = (target: Locator) =>
   });
 
 const nextFrame = (page: Page) =>
-  page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 
 /**
  * Drag with the mouse in small steps, as dnd-kit needs real pointer movement (risk 1).
@@ -64,20 +71,28 @@ async function openBoard(page: Page) {
 }
 
 test.describe("pipeline board (criterion 4, R18)", () => {
-  test("drag to Won: totals change before the save finishes, then stage, probability and close date are saved", async ({ page }) => {
+  test("drag to Won: totals change before the save finishes, then stage, probability and close date are saved", async ({
+    page,
+  }) => {
     const meta = await apiGet<{ today: string }>("/meta");
     const deals = await apiGet<Deal[]>("/deals");
     const deal = deals.find((d) => d.name === "Compliance reporting suite")!;
-    const openValue = deals.filter((d) => !["won", "lost"].includes(d.stage)).reduce((t, d) => t + d.value, 0);
+    const openValue = deals
+      .filter((d) => !["won", "lost"].includes(d.stage))
+      .reduce((t, d) => t + d.value, 0);
     await openBoard(page);
     await expect(page.getByTestId("board-open-value")).toHaveText(money(openValue));
-    const negotiationValue = deals.filter((d) => d.stage === "negotiation").reduce((t, d) => t + d.value, 0);
-    await expect(column(page, "negotiation").getByTestId("column-value")).toHaveText(money(negotiationValue));
+    const negotiationValue = deals
+      .filter((d) => d.stage === "negotiation")
+      .reduce((t, d) => t + d.value, 0);
+    await expect(column(page, "negotiation").getByTestId("column-value")).toHaveText(
+      money(negotiationValue),
+    );
 
     // Hold the save until the totals have been checked
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
-    await page.route(isMove, async (route) => {
+    await page.route(MOVE_URL, async (route) => {
       await held;
       await route.continue();
     });
@@ -85,14 +100,16 @@ test.describe("pipeline board (criterion 4, R18)", () => {
 
     await drag(page, card(page, deal.name), column(page, "won").getByTestId("deal-card").first());
     await expect(page.getByTestId("board-open-value")).toHaveText(money(openValue - deal.value));
-    await expect(column(page, "negotiation").getByTestId("column-value")).toHaveText(money(negotiationValue - deal.value));
+    await expect(column(page, "negotiation").getByTestId("column-value")).toHaveText(
+      money(negotiationValue - deal.value),
+    );
     await expect(column(page, "won").getByTestId("deal-card").first()).toContainText(deal.name);
     const ribbon = page.getByTestId("stage-ribbon").locator("[data-stage=negotiation]");
     await expect(ribbon).toHaveAttribute("data-value", String(negotiationValue - deal.value));
 
     release();
     expect((await saved).status()).toBe(200);
-    await page.unroute(isMove);
+    await page.unroute(MOVE_URL);
 
     const after = await apiGet<Deal>(`/deals/${deal.id}`);
     expect(after.stage).toBe("won");
@@ -108,7 +125,9 @@ test.describe("pipeline board (criterion 4, R18)", () => {
     await expect(row).toContainText("100%");
   });
 
-  test("drop higher and lower within a column, and the order is kept after a refresh", async ({ page }) => {
+  test("drop higher and lower within a column, and the order is kept after a refresh", async ({
+    page,
+  }) => {
     await openBoard(page);
     const before = await namesIn(page, "new");
     expect(before.length).toBeGreaterThanOrEqual(5);
@@ -143,24 +162,38 @@ test.describe("pipeline board (criterion 4, R18)", () => {
     await expect(column(page, "proposal").locator(".deal-card.placeholder")).toHaveCount(1);
     await page.keyboard.press("Space");
     await saved;
-    await expect(column(page, "proposal").getByTestId("deal-card").filter({ hasText: deal.name })).toBeVisible();
+    await expect(
+      column(page, "proposal").getByTestId("deal-card").filter({ hasText: deal.name }),
+    ).toBeVisible();
     const after = await apiGet<Deal>(`/deals/${deal.id}`);
     expect(after.stage).toBe("proposal");
     expect(after.probability).toBe(40);
   });
 
-  test("when the server fails the save, the card goes back and a message says why", async ({ page, allowConsoleError }) => {
+  test("when the server fails the save, the card goes back and a message says why", async ({
+    page,
+  }) => {
     allowConsoleError(/status of 500/);
     const deal = (await apiGet<Deal[]>("/deals")).find((d) => d.name === "Menu planning tool")!;
     await openBoard(page);
     const before = await namesIn(page, "proposal");
-    await page.route(isMove, (route) => route.fulfill({ status: 500, contentType: "application/json", body: '{"detail":"Server error"}' }));
+    await page.route(MOVE_URL, (route) =>
+      route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: '{"detail":"Server error"}',
+      }),
+    );
     const failed = page.waitForResponse((r) => isMove(r.url()));
-    await drag(page, card(page, deal.name), column(page, "negotiation").getByTestId("deal-card").first());
+    await drag(
+      page,
+      card(page, deal.name),
+      column(page, "negotiation").getByTestId("deal-card").first(),
+    );
     await failed;
     await expect(page.getByText("Couldn't move the deal. Try again.")).toBeVisible();
     await expect.poll(() => namesIn(page, "proposal")).toEqual(before);
-    await page.unroute(isMove);
+    await page.unroute(MOVE_URL);
     expect((await apiGet<Deal>(`/deals/${deal.id}`)).stage).toBe("proposal");
   });
 
@@ -174,9 +207,13 @@ test.describe("pipeline board (criterion 4, R18)", () => {
     await dialog.getByLabel("Value (USD)").fill("12000");
     await dialog.getByRole("button", { name: "Add deal" }).click();
     await expect(dialog).toBeHidden();
-    await expect(column(page, "proposal").getByTestId("deal-card").first()).toContainText("Board-added proposal");
+    await expect(column(page, "proposal").getByTestId("deal-card").first()).toContainText(
+      "Board-added proposal",
+    );
     await page.reload();
-    await expect(column(page, "proposal").getByTestId("deal-card").first()).toContainText("Board-added proposal");
+    await expect(column(page, "proposal").getByTestId("deal-card").first()).toContainText(
+      "Board-added proposal",
+    );
   });
 
   test("late cards stand out, and clicking a card opens the deal (R8)", async ({ page }) => {

@@ -68,7 +68,11 @@ export function Board({ deals, today }: { deals: Deal[]; today: string }) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    // Space picks a card up and Enter opens it (DealCard), so only Space starts a drag.
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter", "Tab"] },
+    }),
   );
 
   // Find the column under the pointer, then the closest card in it (dnd-kit's
@@ -168,4 +172,3 @@ export function Board({ deals, today }: { deals: Deal[]; today: string }) {
     </DndContext>
   );
 }
-

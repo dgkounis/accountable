@@ -1,20 +1,23 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
-import { ApiError } from "../api/client";
+import { useNavigate, useParams } from "react-router";
 import { useDeal, useTimeline, useToday } from "../api/hooks";
 import { ActivityComposer } from "../components/ActivityComposer";
 import { StageChip } from "../components/Chips";
 import { ConfirmDelete, type DeleteTarget } from "../components/ConfirmDelete";
 import { Panel } from "../components/Panel";
-import { Details, RecordHeader, idParam } from "../components/RecordLayout";
-import { Empty, LoadError, Loading } from "../components/States";
-import { Timeline } from "../components/Timeline";
+import {
+  Details,
+  LinkedRecord,
+  RecordHeader,
+  RecordTimeline,
+  idParam,
+  recordFallback,
+} from "../components/RecordLayout";
 import { DealForm } from "../forms/DealForm";
 import { fullDate, money, plural } from "../lib/format";
 import { isOpen } from "../lib/stages";
-import { NotFound } from "./NotFound";
 
 export function DealPage() {
   const id = idParam(useParams().id);
@@ -26,11 +29,12 @@ export function DealPage() {
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
 
-  if (id === 0 || (deal.error instanceof ApiError && deal.error.status === 404)) return <NotFound what="deal" />;
-  if (deal.isPending) return <Loading />;
-  if (deal.isError) return <LoadError error={deal.error} />;
+  const fallback = recordFallback(id, deal, "deal");
+  if (fallback || !deal.data) return fallback;
   const d = deal.data;
-  const daysLate = d.close_date ? differenceInCalendarDays(parseISO(today), parseISO(d.close_date)) : 0;
+  const daysLate = d.close_date
+    ? differenceInCalendarDays(parseISO(today), parseISO(d.close_date))
+    : 0;
 
   return (
     <>
@@ -54,11 +58,15 @@ export function DealPage() {
               </div>
               <div>
                 <div className="label">Probability</div>
-                <div className="figure lg" data-testid="deal-probability">{d.probability}%</div>
+                <div className="figure lg" data-testid="deal-probability">
+                  {d.probability}%
+                </div>
               </div>
               <div>
                 <div className="label">Expected revenue</div>
-                <div className="figure lg" data-testid="deal-expected">{money(d.expected_revenue)}</div>
+                <div className="figure lg" data-testid="deal-expected">
+                  {money(d.expected_revenue)}
+                </div>
               </div>
             </div>
             {d.is_late && (
@@ -73,49 +81,37 @@ export function DealPage() {
                 [
                   isOpen(d.stage) ? "Expected close" : "Closed on",
                   d.close_date ? (
-                    <span className={`mono${d.is_late ? " late-text" : ""}`}>{fullDate(d.close_date)}</span>
+                    <span className={`mono${d.is_late ? " late-text" : ""}`}>
+                      {fullDate(d.close_date)}
+                    </span>
                   ) : null,
                 ],
               ]}
             />
           </Panel>
           <Panel title="Organization">
-            {d.organization_id ? (
-              <div className="list">
-                <div className="list-row">
-                  <div className="main">
-                    <Link to={`/organizations/${d.organization_id}`}>{d.organization_name}</Link>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Empty>No organization yet. Edit the deal to add one.</Empty>
-            )}
+            <LinkedRecord
+              to={d.organization_id ? `/organizations/${d.organization_id}` : null}
+              name={d.organization_name}
+              empty="No organization yet. Edit the deal to add one."
+            />
           </Panel>
           <Panel title="Main contact">
-            {d.contact_id ? (
-              <div className="list">
-                <div className="list-row">
-                  <div className="main">
-                    <Link to={`/contacts/${d.contact_id}`}>{d.contact_name}</Link>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <Empty>No main contact yet. Edit the deal to add one.</Empty>
-            )}
+            <LinkedRecord
+              to={d.contact_id ? `/contacts/${d.contact_id}` : null}
+              name={d.contact_name}
+              empty="No main contact yet. Edit the deal to add one."
+            />
           </Panel>
         </div>
         <div className="span-7 col">
           <ActivityComposer target={{ deal_id: d.id }} />
           <Panel title="Timeline">
-            {timeline.isPending ? (
-              <Loading />
-            ) : timeline.isError ? (
-              <LoadError error={timeline.error} />
-            ) : (
-              <Timeline entries={timeline.data} viewing={{ kind: "deal", id: d.id }} today={today} />
-            )}
+            <RecordTimeline
+              timeline={timeline}
+              viewing={{ kind: "deal", id: d.id }}
+              today={today}
+            />
           </Panel>
         </div>
       </div>

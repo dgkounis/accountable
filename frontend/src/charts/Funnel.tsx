@@ -56,7 +56,12 @@ export function Funnel({ steps }: { steps: Step[] }) {
                       fill="rgba(7, 59, 76, 0.05)"
                     />
                     {share !== null && (
-                      <text x={a.x + bar + gap / 2} y={base - 8} textAnchor="middle" className="funnel-share">
+                      <text
+                        x={a.x + bar + gap / 2}
+                        y={base - 8}
+                        textAnchor="middle"
+                        className="funnel-share"
+                      >
                         {share}%
                       </text>
                     )}
@@ -75,15 +80,42 @@ export function Funnel({ steps }: { steps: Step[] }) {
                     onMouseEnter={() => setHover(i)}
                     onMouseLeave={() => setHover(null)}
                   >
-                    <rect x={g.x - gap / 2} y={0} width={bar + gap} height={HEIGHT} fill="transparent" />
-                    {g.h > 0 && <path d={barPath(g.x, g.y, bar, g.h)} fill={info.color} opacity={hover === null || hover === i ? 1 : 0.6} />}
-                    <text x={g.x + bar / 2} y={g.y - 8} textAnchor="middle" className="funnel-value">
+                    <rect
+                      x={g.x - gap / 2}
+                      y={0}
+                      width={bar + gap}
+                      height={HEIGHT}
+                      fill="transparent"
+                    />
+                    {g.h > 0 && (
+                      <path
+                        d={barPath(g.x, g.y, bar, g.h)}
+                        fill={info.color}
+                        opacity={hover === null || hover === i ? 1 : 0.6}
+                      />
+                    )}
+                    <text
+                      x={g.x + bar / 2}
+                      y={g.y - 8}
+                      textAnchor="middle"
+                      className="funnel-value"
+                    >
                       {moneyShort(step.value)}
                     </text>
-                    <text x={g.x + bar / 2} y={base + 17} textAnchor="middle" className="funnel-name">
+                    <text
+                      x={g.x + bar / 2}
+                      y={base + 17}
+                      textAnchor="middle"
+                      className="funnel-name"
+                    >
                       {info.label}
                     </text>
-                    <text x={g.x + bar / 2} y={base + 32} textAnchor="middle" className="funnel-count">
+                    <text
+                      x={g.x + bar / 2}
+                      y={base + 32}
+                      textAnchor="middle"
+                      className="funnel-count"
+                    >
                       {plural(step.count, "deal")}
                     </text>
                   </g>
@@ -93,11 +125,17 @@ export function Funnel({ steps }: { steps: Step[] }) {
             {hover !== null && (
               <div
                 className="chart-tip-float"
-                style={{ left: Math.min(width - 160, Math.max(0, geo[hover].x + bar / 2 - 80)), top: Math.max(0, geo[hover].y - 76) }}
+                style={{
+                  left: Math.min(width - 160, Math.max(0, geo[hover].x + bar / 2 - 80)),
+                  top: Math.max(0, geo[hover].y - 76),
+                }}
               >
                 <TipCard
                   title={stageInfo(steps[hover].stage).label}
-                  lines={[`${plural(steps[hover].count, "deal")} reached this stage`, money(steps[hover].value)]}
+                  lines={[
+                    `${plural(steps[hover].count, "deal")} reached this stage`,
+                    money(steps[hover].value),
+                  ]}
                 />
               </div>
             )}
