@@ -12,7 +12,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 
 ### D10 Sample data
 
-Accountable comes with realistic sample data, so every screen looks alive the first time it starts. It's for a salesperson selling software and services to other businesses.
+Accountable comes with realistic sample data, so every screen looks alive the first time it starts, on SQLite or on a new Supabase database. It's for a small team selling software and services to other businesses.
 
 - The sample data is built by `backend/app/seed.py` with a fixed random seed, so it's the same every time. All its dates are relative to the day it's generated, so it never looks out of date.
 - About 15 organizations in B2B software and services sectors: logistics, healthcare, retail, financial services, manufacturing, education, hospitality and others. Each has a believable name and website (with `.example` domains, so no real company is used).
@@ -27,4 +27,5 @@ Accountable comes with realistic sample data, so every screen looks alive the fi
   - about 6 coming up in the next 7 days
   - a few further out
   - several done
+- Every record, activity and stage change in it is by the "Sample data" user (decision 14).
 - Because the won and lost deals are spread over the past 12 months, the dashboard's comparison with the 12 months before shows a large rise. That's correct for the data.

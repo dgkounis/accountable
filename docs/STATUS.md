@@ -1,6 +1,8 @@
 # Status
 
-The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` summarizes the whole product as it stands today, with an index of the area files in `docs/specs/` that hold the detail. The MVP's own intent and plan are in `docs/changes/mvp/`.
+The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` summarizes the whole product, with an index of the area files in `docs/specs/` that hold the detail. The MVP's own intent and plan are in `docs/changes/mvp/`.
+
+The `multi-user` change (sign-in, search and a user menu, on Supabase and Render; `docs/changes/multi-user/intent.md`) is in progress. The spec and `docs/TECH_STACK.md` already describe the product with it in it, but none of it is built yet: the rest of this file describes the app as it runs today, on one computer with no sign-in.
 
 ## Before you start
 
@@ -120,6 +122,16 @@ Tests: 151 backend, 241 frontend unit and 43 end-to-end.
 Tests: 151 backend, 258 frontend unit and 45 end-to-end.
 
 - **Spec split by product area (branch `multi-user`)**: `docs/spec.md` is now a short summary of the product with an index, and the detail moved, word for word, into one file per area in `docs/specs/`: `organizations-and-contacts.md`, `deals.md`, `activities.md`, `tables-and-record-pages.md`, `pipeline.md`, `dashboard.md`, `look.md`, `platform.md`, `data-and-api.md`, `sample-data.md` and `testing.md`. Decision, R and D numbers are unchanged, and the index lists the file holding each. `AGENTS.md` (read `docs/spec.md`, then only the area files a change touches, and keep those up to date in the same change), `docs/REVIEW.md` (the spec passes cover the area files and the index) and the `reviewer` and `ui-check` agents updated to match. No code changed.
+- **Spec for the multi-user change (branch `multi-user`)**: the spec now describes the product as it will be once `docs/changes/multi-user/intent.md` is built. Not built yet; no code changed.
+  - New area files: `docs/specs/accounts.md` (decision 14, R25 to R28, D13 and D14: users, who added each record, signing in and out, the user menu, checking tokens) and `docs/specs/search.md` (R29, D15).
+  - `docs/specs/platform.md`: decision 10 replaced ("today" is the browser's date, sent as `X-Local-Date`), new decision 15 (which database dev and seed use), new commands (`npm run dev:offline`, `npm run build`, `npm start`, `npm run seed -- --confirm-postgres`), R23 allows Render's address, new R30 and D16 (deploying to Render), and the settings, libraries and code layout.
+  - `docs/specs/look.md`: the dark mode toggle becomes R24 Theme (Light, Dark or System, in the user menu), and the top bar gains the search box and the user menu.
+  - `docs/specs/data-and-api.md`: a `users` table, `created_by` and `updated_by` on every record, `changed_by` on stage changes, `GET /api/me` and `GET /api/search`.
+  - `docs/specs/testing.md`: new decision 16 (the tests sign in through a stand-in for Supabase Auth, `e2e/fake-auth.ts`), the under-a-second limit for unit tests, and the new tests.
+  - Smaller edits to deals, activities, tables and record pages, dashboard and sample data for who added each record, and `docs/spec.md`'s summary and index.
+  - `docs/TECH_STACK.md`: Supabase for the database and sign-in, the three settings, deploying to Render, the new commands, and tests that never reach Supabase.
+  - Agreed with the user: three new dependencies, which the plan must make the case for (`@supabase/supabase-js`, `psycopg[binary]`, `pyjwt[crypto]`); the Supabase project must use asymmetric JWT signing keys; search with accented letters on Postgres is checked by hand, because the tests run on SQLite only; light stays the default theme; rows already in a database are credited to "Sample data".
+  - Still open for the plan: whether Render's Python runtime has Node 24 or later for the frontend build (otherwise a Dockerfile), and whether Render's health check passes the host-name check (R23). `.claude/agents/ui-check.md` will need to sign in through `npm run dev:offline` once that exists.
 
 ## Known bugs
 

@@ -18,7 +18,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 
 **R3 Deal**: a potential sale. `name` (required), `organization` (optional), `main contact` (optional; any contact can be picked, and the picker shows that organization's contacts first), `stage` (required; one of New, Qualified, Proposal, Negotiation, Won, Lost), `value` (required, whole US dollars, 0 or more), `probability` (whole percent from 0 to 100; defaults to the stage's usual probability), `close date` (the expected or actual close date; optional while the deal is open, required once it's Won or Lost; see decision 5), and `position` (its place in its pipeline column, not shown in forms).
 
-**R5 Stage change**: a timeline entry recording a deal's move: `deal`, `from stage` (empty for the deal's first stage), `to stage`, `description` (defaults to text such as "Moved from Proposal to Negotiation", or "Created at New" for the first stage), `changed at`. One is written when a deal is created and one every time its stage changes, however the change was made. Its description and `changed at` can be edited, and it can be deleted (decision 4).
+**R5 Stage change**: a timeline entry recording a deal's move: `deal`, `from stage` (empty for the deal's first stage), `to stage`, `description` (defaults to text such as "Moved from Proposal to Negotiation", or "Created at New" for the first stage), `changed at`, `changed by` (the person who made the move, R26). One is written when a deal is created and one every time its stage changes, however the change was made. Its description and `changed at` can be edited, and it can be deleted (decision 4).
 
 **R5a Furthest stage**: each deal keeps `furthest_stage`, the furthest open stage it has reached (Won counts as the furthest of all). It's updated every time the stage changes and never goes backwards. The funnel uses it (decision 3).
 
@@ -29,7 +29,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 **R7 Changing stage** (on the board, in the deal form or anywhere else):
 - A stage-change entry such as "Moved from Proposal to Negotiation" is written (R5).
 - The probability becomes the new stage's usual probability, unless the same save also changed the probability by hand (decision 9).
-- On a move to Won or Lost, the close date becomes today, unless the same save also set the close date by hand (decision 9). It can still be edited afterwards.
+- On a move to Won or Lost, the close date becomes today (the user's own date, decision 10), unless the same save also set the close date by hand (decision 9). It can still be edited afterwards.
 - On a move from Won or Lost back to an open stage, the close date is left as it was and becomes the expected close date again.
 - A deal whose stage changes in the form, without being dragged, goes to the top of its new column.
 

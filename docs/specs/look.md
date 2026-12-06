@@ -1,14 +1,14 @@
-# Spec: Look: brand, layout and dark mode
+# Spec: Look: brand, layout and theme
 
 Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the whole product, and its index says which file holds each decision, requirement (R) and design section (D).
 
 ## Decisions
 
-**1. Fonts and working offline.** The brand fonts come from Google Fonts, but the app has to work with no internet connection. The fonts are bundled with the app using the `@fontsource` packages, and never loaded from the Google Fonts website.
+**1. Fonts and working offline.** The brand fonts come from Google Fonts, but the tests have to run with no internet connection, and the page shouldn't depend on another website to draw. The fonts are bundled with the app using the `@fontsource` packages, and never loaded from the Google Fonts website.
 
 **2. Six stages, five brand colors.** The brand has five accent colors, in the order Sea Green, Marigold, Coral, Cerulean, Raspberry. The pipeline has six stages, and readers expect Won to be green and Lost to be muted. Raspberry is also the brand's alert color, which the app uses for late deals and overdue follow-ups. So New is Sea Mist (neutral), Qualified is Cerulean, Proposal is Marigold, Negotiation is Coral, Won is Sea Green and Lost is a muted Midnight. Raspberry is kept for alerts only. This breaks the brand's color order on purpose (see D4).
 
-**11. Where the light or dark choice is kept.** R20 keeps every change in the database. The light or dark choice is the one exception: it's kept in the browser's `localStorage`, because it's a display preference, not business data, and because the page can then pick the mode before it draws, with no flash of light mode. The choice belongs to the browser, so a second browser starts in light mode. Once there are user accounts, it could move to each user's settings.
+**11. Where the theme choice is kept.** R20 keeps every change in the database. The theme choice (Light, Dark or System) is an exception: it's kept in the browser's `localStorage`, not with the user's account, because it's a display preference, not business data, and because the page can then pick the mode before it draws, with no flash of light mode, before it knows who's signed in. The choice belongs to the browser, so a second browser starts in light mode.
 
 **12. The logo mark on black.** The logo mark is a Midnight square with a Sea Green square inside, and Midnight all but disappears on a black top bar (1.7:1). The brand has no dark version of the mark, so in dark mode the outer square is Sea Mist, the brand's ink on dark backgrounds, with the same Sea Green square inside.
 
@@ -18,14 +18,14 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 
 ### Screens and behavior
 
-**R13 Navigation**: a bar across the top with Dashboard, Pipeline, Deals, Contacts and Organizations. The app opens on the Dashboard. Every record has its own URL, so a refresh or the browser's back button keeps you where you were.
+**R13 Navigation**: a bar across the top with Dashboard, Pipeline, Deals, Contacts and Organizations, then the search box (R29), a "New deal" button and the user menu (R28). After signing in, the app opens on the Dashboard, or on the page whose URL was asked for (R27). Every record has its own URL, so a refresh or the browser's back button keeps you where you were.
 
-**R24 Dark mode**:
-- A "Dark mode" toggle button in the top bar, on every page (D5). It shows a moon in light mode and a sun in dark mode, and tells screen readers whether it's on.
-- The app opens in light mode until the toggle is used. After that it opens in the last mode chosen, through a refresh and a restart, in that browser (decision 11). It doesn't follow the device's own dark mode setting.
+**R24 Theme**:
+- The theme is chosen in the user menu (R28): Light, Dark or System. System follows the device's own light or dark setting, and changes straight away when that setting changes, with no refresh.
+- The app opens in light mode until a theme is chosen. After that it opens in the last theme chosen, through a refresh, a restart and signing out and in, in that browser (decision 11). The sign-in screen follows it too.
 - The mode is applied before the page draws, so a refresh in dark mode never flashes light first.
 - Every section, panel, table, chart, dialog, menu, toast and form control follows the mode, including the browser's own date pickers and scrollbars.
-- Switching mode changes only colors: layout, wording and data stay the same, and light mode looks exactly as it did before dark mode was added, apart from the toggle.
+- Switching mode changes only colors: layout, wording and data stay the same.
 
 ## Design
 
@@ -95,9 +95,9 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 
 ### D5 Layout
 
-- A top bar: a rounded panel 20 px from the top of the page. On the left, the logo mark (a `--mark` rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, the "Dark mode" toggle (R24), an icon button with Lucide `Moon` or `Sun`, then a "New deal" button that works from any page.
+- A top bar: a rounded panel 20 px from the top of the page. On the left, the logo mark (a `--mark` rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, the search box (D15), a "New deal" button that works from any page, then the user menu button (D13).
 - Below it, the content area: a page title and the page's own actions on one row, then panels.
-- Designed for 1280 to 1920 px wide, with 32 px page padding (easing down to 16 px in narrow windows). Every page fills the window's width. Narrower windows rearrange instead of scrolling sideways: the dashboard goes to two columns below 1200 px and one below 760 px, record pages stack below 1024 px, the top bar shows only icons below 1024 px, and tables and the Pipeline board scroll sideways inside their own box (decision 7).
+- Designed for 1280 to 1920 px wide, with 32 px page padding (easing down to 16 px in narrow windows). Every page fills the window's width. Narrower windows rearrange instead of scrolling sideways: the dashboard goes to two columns below 1200 px and one below 760 px, record pages stack below 1024 px, the top bar shows only icons below 1024 px, with the search box narrowed to 180 px, and tables and the Pipeline board scroll sideways inside their own box (decision 7).
 - Add and edit forms open as centered dialogs, 560 px wide, with labels above fields and errors in Raspberry below them. Enter saves and Escape cancels. A save shows a short toast ("Deal saved"), in Sonner's light or dark look to match the mode.
 - Delete confirmations are small dialogs. The title is "Delete <name>?", the body lists what happens to linked records (R11) with counts, and there are two buttons: Cancel (the default) and a Raspberry "Delete" button.
   - Example: "Its 4 contacts and 3 deals will be kept, with no organization. This can't be undone."

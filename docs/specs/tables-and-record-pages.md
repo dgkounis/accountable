@@ -26,6 +26,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 - *Organization*: its details, its contacts, its deals (with stage and value), and the combined timeline (R12).
 - *Contact*: their details, a link to their organization, their deals as main contact, the timeline, and a box for logging an activity.
 - *Deal*: its details (with stage, probability, expected revenue and a late warning), links to its organization and main contact, the timeline, and a box for logging an activity.
+- Every record page shows who added the record and when, and who last changed it and when (R26).
 - Every record page has Edit and Delete. Delete shows the same confirmation as in the tables.
 
 ## Design
@@ -49,13 +50,13 @@ The tables are built with TanStack Table, inside a panel. Each has a search box 
 The page has two columns.
 
 **Left (5 of 12 columns):**
-- A details panel with the record's name as the page title, its fields as label and value pairs, and Edit and Delete buttons. On deals, the stage chip, probability and expected revenue sit at the top, with a Raspberry "Late" banner inside the panel when the deal is late.
+- A details panel with the record's name as the page title, its fields as label and value pairs, and Edit and Delete buttons. At the bottom of the panel, in small `--ink-muted` text: "Added by Priya Shah on 3 Dec" and "Last changed by Sam Lee on 5 Dec", with short dates (D4). The second line is left out while nobody has changed it since it was added. On deals, the stage chip, probability and expected revenue sit at the top, with a Raspberry "Late" banner inside the panel when the deal is late.
 - Below it, panels of linked records as short lists that link to each record. An organization has Contacts and Deals. A contact has Organization and Deals. A deal has Organization and Main contact.
 
 **Right (7 of 12 columns):**
 - On contacts and deals, a "Log activity" box at the top. It has buttons to pick note, call or email, a description box, a date and time that defaults to now, and an optional "Follow up on" date. Saving adds the entry to the top of the timeline.
 - Below it, the timeline (R12):
-  - Each entry has an icon on a vertical line, the description, the time, and the record it belongs to if that's another record.
+  - Each entry has an icon on a vertical line, the description, the time and who added it ("10:42 · Priya Shah"), and the record it belongs to if that's another record.
   - Follow-ups show a due-date chip and a Done checkbox.
   - An actions menu has Edit and Delete on every entry. For stage changes, Edit opens a small dialog with just the wording and the date and time.
   - Days are separated by small date headings ("Today", "Yesterday", "28 November").

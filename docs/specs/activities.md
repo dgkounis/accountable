@@ -17,6 +17,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 - A contact's timeline shows activities logged on the contact, plus the activities and stage changes of the deals where they're the main contact. This is worked out each time it's shown, so changing a deal's main contact moves those entries to the new contact.
 - An organization's timeline shows everything on its contacts' and deals' timelines, with no duplicates.
 - Each entry says which contact or deal it belongs to whenever that isn't the record being viewed.
+- Each entry shows who added it, or for a stage change, who made the move (R26).
 
 ### Screens and behavior
 
