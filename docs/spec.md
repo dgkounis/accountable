@@ -14,7 +14,7 @@ Accountable is a business management system: a sales CRM that will grow into a f
 - **Sections:** a Dashboard (the landing page), Organizations, Contacts, Deals and a Pipeline board.
 - **Records:** organizations, contacts, deals and activities, plus the stage-change entries the app writes by itself.
 - **Running it:** one documented command starts it on Mac, Linux or Windows, and it needs no internet connection. Every change is kept, through a browser refresh and a restart. One documented command resets the data to the sample data.
-- **Look:** light mode, for a laptop or desktop screen, following the brand guidelines, which take priority over any general design guidance.
+- **Look:** light mode by default, with a dark mode one click away on every page, for a laptop or desktop screen, following the brand guidelines, which take priority over any general design guidance.
 
 ## Decisions
 
@@ -30,6 +30,9 @@ Points the requirements below depend on, and what was decided for each.
 8. **"One command" still needs some setup first.** `npm run dev` only works once Node, Python, uv and the npm packages are installed. Playwright also needs Google Chrome. `docs/STATUS.md` lists those prerequisites, plus a one-time `npm install`. After that, `npm run dev` starts everything and opens the browser on the dashboard.
 9. **Hand-set probability while changing stage.** A probability set by hand is kept until the stage changes. If the stage and the probability change in the same save, the hand-set probability wins. If only the stage changes, the new stage's usual probability is used. The close date works the same way: one typed in the same save as a move to Won or Lost is kept, instead of becoming today.
 10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. Today is the date on the computer the app runs on, which is right while the backend and browser run on the same machine. Times are stored in UTC (D2), so nothing stored has to change if the app is ever deployed, but "today" would then need to follow each user's time zone.
+11. **Where the light or dark choice is kept.** R20 keeps every change in the database. The light or dark choice is the one exception: it's kept in the browser's `localStorage`, because it's a display preference, not business data, and because the page can then pick the mode before it draws, with no flash of light mode. The choice belongs to the browser, so a second browser starts in light mode. Once there are user accounts, it could move to each user's settings.
+12. **The logo mark on black.** The logo mark is a Midnight square with a Sea Green square inside, and Midnight all but disappears on a black top bar (1.7:1). The brand has no dark version of the mark, so in dark mode the outer square is Sea Mist, the brand's ink on dark backgrounds, with the same Sea Green square inside.
+13. **Links in each mode.** In light mode, links are Cerulean (`#118AB2`, 4.1:1 on white), which is just under the 4.5:1 rule in D4. That's kept as it is, because light mode must not change. In dark mode, plain Cerulean is only 4.1:1 on the page background too, so links use the lighter `--cerulean-text`, which passes the rule.
 
 ## Part 1: Requirements
 
@@ -119,7 +122,7 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 - Recent activity: the latest 6 timeline entries from across the app, stage changes included.
 - Every figure is recalculated from the database each time the dashboard is opened, and again after any change made from the dashboard.
 
-**R20 Keeping data**: every change is saved to the SQLite database as soon as it's made. Nothing is kept only in the browser.
+**R20 Keeping data**: every change is saved to the SQLite database as soon as it's made. Nothing is kept only in the browser, apart from the light or dark choice (R24, decision 11).
 
 **R21 Commands** (npm scripts at the repo root):
 - `npm run dev` starts the backend and the frontend together and opens the dashboard in the browser.
@@ -132,9 +135,16 @@ Requirement IDs (R1, R2, ...) are there so tests can name the requirement they c
 
 **R23 Local only**: the backend answers only requests addressed to `localhost` or `127.0.0.1`, so a web page using DNS rebinding can't read the data. `ACCOUNTABLE_ALLOWED_HOSTS` (comma-separated) replaces that list, for running it under another name.
 
+**R24 Dark mode**:
+- A "Dark mode" toggle button in the top bar, on every page (D5). It shows a moon in light mode and a sun in dark mode, and tells screen readers whether it's on.
+- The app opens in light mode until the toggle is used. After that it opens in the last mode chosen, through a refresh and a restart, in that browser (decision 11). It doesn't follow the device's own dark mode setting.
+- The mode is applied before the page draws, so a refresh in dark mode never flashes light first.
+- Every section, panel, table, chart, dialog, menu, toast and form control follows the mode, including the browser's own date pickers and scrollbars.
+- Switching mode changes only colors: layout, wording and data stay the same, and light mode looks exactly as it did before dark mode was added, apart from the toggle.
+
 ### Not in the product
 
-Sign-in, user accounts or several users; dark mode; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; making it available beyond the computer it runs on.
+Sign-in, user accounts or several users; following the device's own dark mode setting; a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; making it available beyond the computer it runs on.
 
 ## Part 2: Design
 
@@ -242,31 +252,41 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 ### D4 Brand system
 
-**Color tokens** (CSS custom properties in `frontend/src/styles/tokens.css`):
+**Color tokens** (CSS custom properties in `frontend/src/styles/tokens.css`). Light mode is the `:root` block. Dark mode is a `:root[data-theme="dark"]` block that redefines the same tokens, following the brand's dark surfaces: a `#04232E` page, black panels and cards, and Sea Mist ink. Colors are written only in `tokens.css`. Every other stylesheet, component and chart uses the tokens, so switching mode is one attribute on `<html>`.
 
-| Token | Value | Use |
-|---|---|---|
-| `--page` | `#F0F4F5` | Page background |
-| `--panel` | `#FFFFFF` | Panels, cards, tables, dialogs |
-| `--ink` | `#073B4C` Midnight | All text, icons |
-| `--ink-muted` | Midnight at 65% | Secondary text, column headings |
-| `--ink-faint` | Midnight at 10% | Dividers inside panels, table row lines |
-| `--sea-green` | `#06D6A0` | Primary buttons, active nav, Won, revenue series |
-| `--sea-green-text` | `#03805F` | Sea Green as text on white |
-| `--marigold` | `#FFC145` | Proposal, secondary series |
-| `--marigold-text` | `#8C5E00` | Marigold as text on white |
-| `--coral` | `#F78C6B` | Negotiation, tertiary series |
-| `--coral-text` | `#B04A2A` | Coral as text on white |
-| `--cerulean` | `#118AB2` | Qualified, links, info, focus rings |
-| `--raspberry` | `#EF476F` | Late deals, overdue follow-ups, delete buttons |
-| `--sea-mist` | `#CDD8DB` | New stage, neutral chips, Lost (with Midnight text) |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--page` | `#F0F4F5` | `#04232E` | Page background |
+| `--panel` | `#FFFFFF` | `#000000` | Panels, cards, tables, dialogs, menus, tooltips |
+| `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | All text, icons |
+| `--ink-muted` | Midnight at 65% | Sea Mist at 65% | Secondary text, column headings |
+| `--ink-faint` | Midnight at 10% | Sea Mist at 10% | Dividers inside panels, table row lines |
+| `--sea-green` | `#06D6A0` | same | Primary buttons, active nav, Won, revenue series |
+| `--sea-green-text` | `#03805F` | `#51E2BD` | Sea Green as text |
+| `--marigold` | `#FFC145` | same | Proposal, secondary series |
+| `--marigold-text` | `#8C5E00` | `#FFD47D` | Marigold as text |
+| `--coral` | `#F78C6B` | same | Negotiation, tertiary series |
+| `--coral-text` | `#B04A2A` | `#F9A389` | Coral as text |
+| `--cerulean` | `#118AB2` | same | Qualified, info, focus rings, links in light mode |
+| `--cerulean-text` | `#0E7698` | `#58ADC9` | Cerulean as text, links in dark mode (decision 13) |
+| `--raspberry` | `#EF476F` | same | Late deals, overdue follow-ups, delete buttons |
+| `--raspberry-text` | `#C42A50` | `#F37593` | Raspberry as text |
+| `--sea-mist` | `#CDD8DB` | same | New stage, neutral chips |
+| `--lost` | Midnight at 35% | `#4B6E7A` | Lost stage fill |
+| `--lost-text` | `#4B6E7A` | `#A8BAC0` | Lost stage as text |
+| `--on-bright` | Midnight | same | Text and icons on Sea Green, Marigold, Coral and Sea Mist fills, in both modes |
+| `--on-strong` | `#FFFFFF` | same | Text on Cerulean and Raspberry fills, in both modes |
+| `--mark` | Midnight | Sea Mist | The logo mark's outer square (decision 12) |
+| `--shadow` | Midnight | `#000000` | Shadow color: the dragged card's lift, dialogs, tooltips |
+| `--overlay` | Midnight at 35% | black at 60% | Behind dialogs |
 
-- Sea Green, Marigold and Coral fill shapes with Midnight text on top. Cerulean and Raspberry fill shapes with white text on top.
-- Text and small marks in those colors use the `-text` versions, each with at least 4.5:1 contrast on white.
-- Chips and badges use the color at 18% opacity behind its `-text` version, for a soft look that's easy to read. Raspberry alerts use solid Raspberry with white text, so they stand out.
+- The dark `-text` versions are the brand colors lightened, as the brand asks for text on dark backgrounds.
+- Sea Green, Marigold and Coral fill shapes with Midnight text on top (`--on-bright`), in both modes. Cerulean and Raspberry fill shapes with white text on top (`--on-strong`).
+- Text and small marks in those colors use the `-text` versions. Each has at least 4.5:1 contrast on white in light mode, and on both black and the `#04232E` page in dark mode. `--ink` and `--ink-muted` meet the same rule in both modes.
+- Chips and badges use the color at 18% opacity behind its `-text` version, for a soft look that's easy to read. Tints are mixed into the panel color, so in dark mode they're dark tints. Raspberry alerts use solid Raspberry with white text, so they stand out.
 - Gradients are used once at most: a faint fill under the revenue line. Everything else is flat.
 
-**Stage colors** (decision 2): New `--sea-mist`, Qualified `--cerulean`, Proposal `--marigold`, Negotiation `--coral`, Won `--sea-green`, Lost Midnight at 35%. Every chart labels each stage by name, so no stage is told apart by color alone. **Status colors**: Lead `--marigold`, Qualified `--cerulean`, Customer `--sea-green`. **Activity types**: note, call and email are told apart by icon (Lucide `StickyNote`, `Phone`, `Mail`), not color. Stage changes use `ArrowRight` in Midnight.
+**Stage colors** (decision 2): New `--sea-mist`, Qualified `--cerulean`, Proposal `--marigold`, Negotiation `--coral`, Won `--sea-green`, Lost `--lost`. Every chart labels each stage by name, so no stage is told apart by color alone. **Status colors**: Lead `--marigold`, Qualified `--cerulean`, Customer `--sea-green`. **Activity types**: note, call and email are told apart by icon (Lucide `StickyNote`, `Phone`, `Mail`), not color. Stage changes use `ArrowRight` in `--ink`.
 
 **Type**:
 - Instrument Sans for everything: page titles 28/36 semibold, panel titles 16/24 semibold, body 14/20 regular, small 12/16 medium.
@@ -274,7 +294,7 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 - JetBrains Mono with tabular figures for every number that is data: money, percentages, counts, dates in tables and cards, and KPI figures (32 px). The figures then line up in columns.
 
 **Shape and space**:
-- Panels and cards are rounded (16 px for panels, 12 px for cards, 10 px for buttons and inputs), white on the page background, with no outline and no shadow except a soft lift while a card is being dragged.
+- Panels and cards are rounded (16 px for panels, 12 px for cards, 10 px for buttons and inputs), in the panel color (white, or black in dark mode) on the page background, with no outline and no shadow except a soft lift while a card is being dragged.
 - No border down one side of a panel, and no line across the top of the page.
 - 4 px spacing grid, 24 px gutters, 32 px page padding.
 
@@ -289,10 +309,10 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 ### D5 Layout
 
-- A top bar: a white rounded panel 20 px from the top of the page. On the left, the logo mark (a Midnight rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, a "New deal" button that works from any page.
-- Below it, the content area: a page title and the page's own actions on one row, then white panels.
+- A top bar: a rounded panel 20 px from the top of the page. On the left, the logo mark (a `--mark` rounded square with a small Sea Green square inside) and the wordmark "Accountable" in Instrument Sans bold. Next to it, the five sections as tabs with Lucide icons; the active tab is a Sea Green pill with Midnight text. On the right, the "Dark mode" toggle (R24), an icon button with Lucide `Moon` or `Sun`, then a "New deal" button that works from any page.
+- Below it, the content area: a page title and the page's own actions on one row, then panels.
 - Designed for 1280 to 1920 px wide, with 32 px page padding (easing down to 16 px in narrow windows). Every page fills the window's width. Narrower windows rearrange instead of scrolling sideways: the dashboard goes to two columns below 1200 px and one below 760 px, record pages stack below 1024 px, the top bar shows only icons below 1024 px, and tables and the Pipeline board scroll sideways inside their own box (decision 7).
-- Add and edit forms open as centered dialogs, 560 px wide, with labels above fields and errors in Raspberry below them. Enter saves and Escape cancels. A save shows a short toast ("Deal saved").
+- Add and edit forms open as centered dialogs, 560 px wide, with labels above fields and errors in Raspberry below them. Enter saves and Escape cancels. A save shows a short toast ("Deal saved"), in Sonner's light or dark look to match the mode.
 - Delete confirmations are small dialogs. The title is "Delete <name>?", the body lists what happens to linked records (R11) with counts, and there are two buttons: Cancel (the default) and a Raspberry "Delete" button.
   - Example: "Its 4 contacts and 3 deals will be kept, with no organization. This can't be undone."
   - Example: "This also deletes 6 activities logged on Priya Shah. The 2 deals where Priya Shah is the main contact will be kept, with no main contact."
@@ -300,7 +320,7 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 
 ### D6 Tables
 
-The tables are built with TanStack Table, inside a white panel. Each has a search box and filters on a row above the table, sticky column headings, and 52 px rows. Number columns are right-aligned and use JetBrains Mono.
+The tables are built with TanStack Table, inside a panel. Each has a search box and filters on a row above the table, sticky column headings, and 52 px rows. Number columns are right-aligned and use JetBrains Mono.
 
 | Table | Columns (default sort first) | Search covers |
 |---|---|---|
@@ -331,14 +351,14 @@ The layout from top to bottom, in a 12-column grid with 20 px gaps:
    - **Deals won (3 columns):** a Recharts bar chart of deals won per month, with Sea Green bars.
    - **Recent activity (4 columns):** the latest 6 timeline entries, each with an icon (Sea Green tint for stage changes), the text, then a link to its record and how long ago ("Compliance reporting suite · 2 h ago").
 
-All charts use the brand colors and fonts. Axis text is Instrument Sans 12 px in muted Midnight, with light grid lines and no chart outline. Tooltips are white rounded cards.
+All charts use the brand colors and fonts. Axis text is Instrument Sans 12 px in `--ink-muted`, with faint grid lines and no chart outline. Tooltips are rounded cards in the panel color. Chart colors come from the tokens too, so the charts follow the mode.
 
 ### D8 Pipeline board
 
 - Under the page title, a summary panel: open pipeline and expected revenue as two 24 px Mono figures, then the same bar split by open stage as on the dashboard, filling the rest of the row. The bar changes as soon as a card moves.
 - The board sits on the page background, with no panel behind the columns: four open columns sharing the width, then narrower Won and Lost columns (decision 7).
-- Each column starts with a white header panel: a stage color square, the stage name, the deal count in a small pill, then the column's value and, for open stages, "Exp." and its expected revenue (R18). Won and Lost say "Last 90 days" instead.
-- Open-stage cards are white, 12 px rounded, showing:
+- Each column starts with a header panel: a stage color square, the stage name, the deal count in a small pill, then the column's value and, for open stages, "Exp." and its expected revenue (R18). Won and Lost say "Last 90 days" instead.
+- Open-stage cards are in the panel color, 12 px rounded, showing:
   - deal name (semibold, two lines at most), with its short value on the right in Mono ("$74k")
   - organization and main contact (muted, one line)
   - a thin probability bar in the stage color, the probability, and the close date
@@ -396,7 +416,9 @@ backend/migrations/     Alembic env.py and versions/
 backend/tests/          pytest
 frontend/src/           main.tsx, App.tsx, routes/, components/, forms/, pipeline/, charts/,
                         api/ (generated openapi.json and schema.d.ts, client and query hooks),
-                        lib/ (format.ts, pipeline.ts, schemas.ts, stages.ts), styles/ (tokens.css, global.css), test/
+                        lib/ (format.ts, pipeline.ts, schemas.ts, stages.ts, theme.ts),
+                        styles/ (tokens.css, global.css), test/
+frontend/index.html     includes the small script that applies the saved mode before the page draws (R24)
 e2e/                    Playwright tests and playwright.config.ts
 data/                   database file (git-ignored)
 ```
@@ -424,8 +446,10 @@ data/                   database file (git-ignored)
   - the activity and timeline time handling (R17)
   - the delete dialog's wording for each kind of record
   - the tables' sort, search and page in the URL
+  - the color tokens: every light token keeps its value, every dark text token meets the contrast rule in D4 on both the dark panel and the dark page, and the dark block defines no token the light block lacks
+  - the dark mode toggle: it switches the mode, saves the choice and picks up a saved choice
 - **End to end (Playwright, Chrome)**:
   - The tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running. The database is reset before each test file.
   - Each test fails if anything is written to the browser console as an error, or if the page asks for anything outside localhost.
-  - The tests cover starting on the dashboard with sample data, adding, searching, sorting, editing and deleting in all three tables, the status filter, linked records on record pages, drag within and between columns surviving a refresh, the totals changing straight away, logging an activity and a follow-up and marking it done, the dashboard changing after a deal is won, the reset command, and every page from 1920 down to 768 px wide, including resizing a live page.
+  - The tests cover starting on the dashboard with sample data, adding, searching, sorting, editing and deleting in all three tables, the status filter, linked records on record pages, drag within and between columns surviving a refresh, the totals changing straight away, logging an activity and a follow-up and marking it done, the dashboard changing after a deal is won, the reset command, every page from 1920 down to 768 px wide, including resizing a live page, and dark mode: a fresh browser opens in light mode, the toggle switches the page and its dialogs to dark, and the choice survives moving between pages and a reload.
 - Some things can only be checked by a person in a real browser, such as how each screen looks. Each change's plan lists the checks by hand it needs.
