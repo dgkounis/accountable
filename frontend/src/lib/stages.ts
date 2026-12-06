@@ -66,7 +66,7 @@ export const STAGES: StageInfo[] = [
     probability: 0,
     open: false,
     color: "var(--stage-lost)",
-    onColor: "var(--on-bright)",
+    onColor: "var(--on-lost)",
     text: "var(--lost-text)",
   },
 ];

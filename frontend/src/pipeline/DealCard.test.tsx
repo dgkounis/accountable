@@ -31,7 +31,7 @@ describe("DealCard (R8, R18, D8)", () => {
     expect(card).toHaveTextContent("$46k");
     expect(card).toHaveTextContent("Lumen Retail Co. · Jonas Weber");
     expect(card).toHaveTextContent("40%");
-    expect(card).toHaveTextContent("22 Dec");
+    expect(screen.getByText("22 Dec")).toHaveClass("mono");
     expect(card).not.toHaveClass("compact");
   });
 
@@ -60,7 +60,7 @@ describe("DealCard (R8, R18, D8)", () => {
     expect(card).toHaveClass("compact");
     expect(card).toHaveTextContent("POS integration");
     expect(card).toHaveTextContent("$46,000");
-    expect(card).toHaveTextContent("5 Nov");
+    expect(screen.getByText("5 Nov")).toHaveClass("mono");
     expect(card).not.toHaveTextContent("Lumen Retail Co.");
     expect(card).not.toHaveTextContent("0%");
   });

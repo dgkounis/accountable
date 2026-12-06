@@ -54,6 +54,12 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 - **Claude Code, when it finishes a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` (3 to 4 minutes) and, if it fails, sends the failing checks' output back to the agent to fix. It blocks once per turn, so it can't loop.
 - **Claude Code, before each edit (`.claude/hooks/protect-env.mjs`):** blocks any file edit to `.env` or `.env.*` (except `.env.example`), and any shell command that names one of them.
 
+## Subagents
+
+- **reviewer (`.claude/agents/reviewer.md`, Sonnet):** reviews the current branch against `main` (or a commit, range or branch it's given) with `docs/REVIEW.md`, and reports Important findings and at most five nits, each with its pass, `path:line` and a suggested fix. Its tools are Read, Grep, Glob and Bash, and a PreToolUse hook in its file, `.claude/hooks/read-only-bash.mjs`, lets a shell command through only if every part of it is on a list of read-only commands (`git diff`, `log`, `show`, `grep`, `status`, `blame` and the like, listing-only `git branch`, `grep`, `rg`, `cat`, `ls`, `find`, `head`, `tail`, `wc`...). It blocks redirects into files, subshells, background jobs and the flags that make a reading command write or run something (`git --output`, `git -c`, `find -exec` or `-delete`, `rg --pre`, `sort -o`). The hook in an agent's file runs only once the folder is trusted.
+- **ui-check (`.claude/agents/ui-check.md`, Sonnet):** with `npm run dev` running, opens every page (or the ones it's given) at 1440 by 900 through the Playwright MCP server, takes a screenshot of each into `.playwright-mcp/` (git-ignored), and checks it against the brand skill and `docs/spec.md`, plus console errors and requests outside localhost. It has only Read, Grep, Glob and the browser tools, doesn't start the app and doesn't change data. Two things enforce that it changes nothing: its file disallows Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit and Playwright's `browser_run_code_unsafe` and `browser_file_upload`, and a PreToolUse hook in its file, `.claude/hooks/ui-check-guard.mjs`, blocks those same tools again. The hook also checks the `filename` of every browser tool (screenshot, snapshot, evaluate, console and network logs) and blocks any outside `.playwright-mcp/`, because the Playwright MCP server resolves relative names against the project root, where a bare name would be committed or could overwrite code. A screenshot must name its file.
+- Claude Code loads new subagents when a session starts, so restart it after adding one.
+
 ## CI
 
 - **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, runs on every push to any branch. First it installs gitleaks and scans every commit and the working copy, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome already on GitHub's runner. If it fails, it uploads the Playwright HTML report as the `playwright-report` artifact. Playwright writes that report only on CI. The workflow uses no secrets.
@@ -171,15 +177,36 @@ None was Important, and there were no bugs or security findings (style was skipp
 
 Nits:
 
-- [ ] The Lost stage's `onColor` is `--on-bright` (Midnight), which is about 2.2:1 on the dark `--lost` fill (`frontend/src/lib/stages.ts`). Nothing writes text on the Lost fill today (the stage bar shows open stages only), so nobody sees it. The token test checks text against the panel and page, not against the fills it sits on.
-- [ ] `docs/spec.md` D4 doesn't list `--status-lead`, `--status-qualified`, `--status-customer` or `--ink-line`, and its Testing section doesn't name the "colors only in `tokens.css`" unit test.
-- [x] Switching mode re-rendered the whole app, because `useTheme()` was in `App`. *Fixed:* it's in a small `ThemedToaster` in `App.tsx`.
+- [x] Bugs: the Lost stage's `onColor` was `--on-bright` (Midnight), which is about 2.2:1 on the dark `--lost` fill (`frontend/src/lib/stages.ts`). Nothing writes text on the Lost fill today (the stage bar shows open stages only), so nobody saw it. The token test checked text against the panel and page, not against the fills it sits on. *Fixed on `subagents`:* a new `--on-lost` token, Midnight in light mode and white in dark mode, and a test in `tokens.test.ts` that text on the Lost fill passes 4.5:1 in both modes.
+- [x] Described by spec.md: `docs/spec.md` D4 didn't list `--status-lead`, `--status-qualified`, `--status-customer` or `--ink-line`, and its Testing section didn't name the "colors only in `tokens.css`" unit test. *Fixed on `subagents`:* D4 lists them (and says `--ink-faint` is unused), and D12 names the test.
+- [x] Bugs: switching mode re-rendered the whole app, because `useTheme()` was in `App`. *Fixed:* it's in a small `ThemedToaster` in `App.tsx`.
 
 What else went wrong on this change (for `docs/IMPROVE.md`):
 
 - Prettier flagged every file on a Windows checkout with `core.autocrlf=true`. *Fixed by a tool:* `.gitattributes` checks out text files with LF.
 - ESLint and tsc caught an unused variable in `tokens.test.ts` while its tests were being written first. Fixed straight away.
 - The plan's checks by hand included the browser's own date picker pop-up, which the agent can't screenshot. The person checked it.
+
+## First run of the subagents (branch `subagents`)
+
+`ui-check` looked at the dashboard and pipeline in light and dark mode, and `reviewer` reviewed commit `3c4e2d4` ("Deploy: harness improved"). Neither found anything broken.
+
+ui-check:
+
+- [x] The Open pipeline table's column headings on the dashboard were JetBrains Mono, because `.stage-table` set Mono for the whole table. *Fixed:* the table is Instrument Sans and only its number cells are Mono (`.mono`). D4 now says column headings stay Instrument Sans.
+- [x] Close dates on Won and Lost cards were Instrument Sans. *Fixed:* they're Mono, like open cards (`DealCard.tsx`). Test in `DealCard.test.tsx`.
+- [x] The Sales funnel and Deals won panels had a large empty space at the bottom, because Recent activity sets the bottom row's height. *Fixed:* both charts are 300 px tall instead of 230 px (D7).
+- [x] Short dates leave out the year in the current year and show it otherwise. That was already the behavior, but the spec didn't say so. *Fixed in the spec:* D4 says so.
+
+reviewer (Important):
+
+- [x] Matches spec.md and plan.md: the dark-mode spec drift above (missing D4 tokens and test) broke the rule the same commit added to AGENTS.md. *Fixed* as above.
+
+reviewer (nits):
+
+- [x] Follows STANDARDS.md: the dark-mode findings weren't labeled by pass. *Fixed:* each one has its pass.
+- [x] `docs/IMPROVE.md` mentioned "the session logs" without saying where they are. *Fixed:* it names the folder and the `grep` that finds the Stop hook's failures.
+- [x] AGENTS.md called docs drift "the most repeated review finding", which `docs/STATUS.md` supports only loosely. *Fixed:* it now says docs drift has come up in every review so far.
 
 ## Checks by hand
 

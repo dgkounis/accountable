@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { stageInfo } from "../lib/stages";
 import tokensCss from "./tokens.css?raw";
 
 /** Every source file in frontend/src except the tokens themselves and the tests. */
@@ -66,9 +67,14 @@ type Rgba = [number, number, number, number];
 
 /** A dark token's value as a color, following var() references back to the light block. */
 function darkColor(name: string): Rgba {
-  const value = dark()[name] ?? light()[name];
+  return colorIn("dark", name);
+}
+
+/** A token's value as a color in one mode; dark mode falls back to the light block. */
+function colorIn(mode: "light" | "dark", name: string): Rgba {
+  const value = (mode === "dark" ? dark()[name] : undefined) ?? light()[name];
   const reference = value.match(/^var\((--[\w-]+)\)$/);
-  if (reference) return darkColor(reference[1]);
+  if (reference) return colorIn(mode, reference[1]);
   const hex = value.match(/^#([0-9a-f]{6})$/i);
   if (hex) {
     const n = parseInt(hex[1], 16);
@@ -131,6 +137,20 @@ describe("color tokens (D4)", () => {
     expect(dark()[bg], `dark mode defines ${bg}`).toBeDefined();
     for (const [name, ratio] of ratios) expect(ratio, name).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(["light", "dark"] as const)(
+    "gives text on the Lost fill at least 4.5:1 contrast in %s mode",
+    (mode) => {
+      const token = (value: string) => value.match(/^var\((--[\w-]+)\)$/)?.[1] ?? value;
+      const lost = stageInfo("lost");
+      for (const surface of ["--panel", "--page"]) {
+        const fill = blend(colorIn(mode, token(lost.color)), colorIn(mode, surface));
+        expect(contrast(colorIn(mode, token(lost.onColor)), fill), surface).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+    },
+  );
 
   it("defines no dark token that light mode lacks", () => {
     const names = Object.keys(dark());

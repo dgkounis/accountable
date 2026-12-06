@@ -260,7 +260,8 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 | `--panel` | `#FFFFFF` | `#000000` | Panels, cards, tables, dialogs, menus, tooltips |
 | `--ink` | `#073B4C` Midnight | `#CDD8DB` Sea Mist | All text, icons |
 | `--ink-muted` | Midnight at 65% | Sea Mist at 65% | Secondary text, column headings |
-| `--ink-faint` | Midnight at 10% | Sea Mist at 10% | Dividers inside panels, table row lines |
+| `--ink-faint` | Midnight at 10% | Sea Mist at 10% | Kept from before dark mode; nothing uses it today |
+| `--ink-line` | Midnight at 8% | Sea Mist at 12% | Dividers inside panels, table row lines, chart grid lines |
 | `--sea-green` | `#06D6A0` | same | Primary buttons, active nav, Won, revenue series |
 | `--sea-green-text` | `#03805F` | `#51E2BD` | Sea Green as text |
 | `--marigold` | `#FFC145` | same | Proposal, secondary series |
@@ -276,14 +277,17 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 | `--lost-text` | `#4B6E7A` | `#A8BAC0` | Lost stage as text |
 | `--on-bright` | Midnight | same | Text and icons on Sea Green, Marigold, Coral and Sea Mist fills, in both modes |
 | `--on-strong` | `#FFFFFF` | same | Text on Cerulean and Raspberry fills, in both modes |
+| `--on-lost` | `--on-bright` (Midnight) | `--on-strong` (white) | Text on the Lost fill, which is light in light mode and dark in dark mode |
 | `--mark` | Midnight | Sea Mist | The logo mark's outer square (decision 12) |
 | `--shadow` | Midnight | `#000000` | Shadow color: the dragged card's lift, dialogs, tooltips |
 | `--overlay` | Midnight at 35% | black at 60% | Behind dialogs |
 | `--float-ring` | none (transparent) | Sea Mist at 16% | A 1 px edge round dialogs, menus, tooltips and a dragged card, which a black shadow can't lift off a black panel |
 | `--select-arrow` | Midnight chevron | Sea Mist chevron | The arrow drawn in drop-down fields (an SVG image, so it can't use `--ink`) |
+| `--stage-new` ... `--stage-lost` | see Stage colors | same | One per stage, pointing at the colors below |
+| `--status-lead`, `--status-qualified`, `--status-customer` | see Status colors | same | One per contact status, pointing at the colors below |
 
 - The dark `-text` versions are the brand colors lightened, as the brand asks for text on dark backgrounds.
-- Sea Green, Marigold and Coral fill shapes with Midnight text on top (`--on-bright`), in both modes. Cerulean and Raspberry fill shapes with white text on top (`--on-strong`).
+- Sea Green, Marigold and Coral fill shapes with Midnight text on top (`--on-bright`), in both modes. Cerulean and Raspberry fill shapes with white text on top (`--on-strong`). The Lost fill takes `--on-lost`, Midnight in light mode and white in dark mode, so its text passes 4.5:1 in both.
 - Text and small marks in those colors use the `-text` versions. Each has at least 4.5:1 contrast on white in light mode, and on both black and the `#04232E` page in dark mode. `--ink` and `--ink-muted` meet the same rule in both modes.
 - Chips and badges use the color at 18% opacity behind its `-text` version, for a soft look that's easy to read. Tints are mixed into the panel color, so in dark mode they're dark tints. Raspberry alerts use solid Raspberry with white text, so they stand out.
 - Gradients are used once at most: a faint fill under the revenue line. Everything else is flat.
@@ -293,7 +297,8 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 **Type**:
 - Instrument Sans for everything: page titles 28/36 semibold, panel titles 16/24 semibold, body 14/20 regular, small 12/16 medium.
 - Instrument Serif in exactly one place: the line under the dashboard's "Sales overview" title (D7), at 20 px italic.
-- JetBrains Mono with tabular figures for every number that is data: money, percentages, counts, dates in tables and cards, and KPI figures (32 px). The figures then line up in columns.
+- JetBrains Mono with tabular figures for every number that is data: money, percentages, counts, dates in tables and cards, and KPI figures (32 px). The figures then line up in columns. Column headings are text, so they stay Instrument Sans, even over a Mono column.
+- Short dates leave out the year when it's the current year ("22 Dec") and show it otherwise ("1 Apr 2027").
 
 **Shape and space**:
 - Panels and cards are rounded (16 px for panels, 12 px for cards, 10 px for buttons and inputs), in the panel color (white, or black in dark mode) on the page background, with no outline and no shadow except a soft lift while a card is being dragged.
@@ -349,6 +354,7 @@ The layout from top to bottom, in a 12-column grid with 20 px gaps:
    - A "View all 12 follow-ups" link at the bottom opens the full list in a dialog.
    - If there are none: "Nothing due this week."
 4. **Bottom row**, three panels the same height:
+   - The funnel and Deals won charts are 300 px tall, so they fill the row the 6 recent activity entries set, with no empty space at the bottom.
    - **Sales funnel (5 columns):** a vertical bar for each stage from New to Won, in its stage color, with its short value above it and its name and deal count below it. Each pair of bars is joined by a faint shaded shape, labeled with the percentage carried on to the next stage.
    - **Deals won (3 columns):** a Recharts bar chart of deals won per month, with Sea Green bars.
    - **Recent activity (4 columns):** the latest 6 timeline entries, each with an icon (Sea Green tint for stage changes), the text, then a link to its record and how long ago ("Compliance reporting suite · 2 h ago").
@@ -448,7 +454,8 @@ data/                   database file (git-ignored)
   - the activity and timeline time handling (R17)
   - the delete dialog's wording for each kind of record
   - the tables' sort, search and page in the URL
-  - the color tokens: every light token keeps its value, every dark text token meets the contrast rule in D4 on both the dark panel and the dark page, and the dark block defines no token the light block lacks
+  - the color tokens (`styles/tokens.test.ts`): every light token keeps its value, every dark text token meets the contrast rule in D4 on both the dark panel and the dark page, text on the Lost fill meets it in both modes, the dark block defines no token the light block lacks, and no file but `tokens.css` writes a color
+  - the deal cards: what open and Won or Lost cards show, the late ring and tag, and close dates in Mono
   - the dark mode toggle: it switches the mode, saves the choice and picks up a saved choice
 - **End to end (Playwright, Chrome)**:
   - The tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running. The database is reset before each test file.

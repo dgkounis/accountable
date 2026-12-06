@@ -14,7 +14,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it's built).
 - Read only the current change's folder, the one named after the current branch. Don't read other change folders: they're history, and `docs/spec.md` already describes what they did.
 - A change updates `docs/spec.md` so it describes the product with the change in it, as it will be once the change merges.
-- Before calling a change done, check the docs against what was built, not what was planned: `docs/spec.md` names every token, file, endpoint and kind of test the change adds, wherever the spec already lists such things (D4 tokens, the file layout, the Testing section), and the plan and `docs/STATUS.md` match the code. Docs that drift from the code are the most repeated review finding.
+- Before calling a change done, check the docs against what was built, not what was planned: `docs/spec.md` names every token, file, endpoint and kind of test the change adds, wherever the spec already lists such things (D4 tokens, the file layout, the Testing section), and the plan and `docs/STATUS.md` match the code. Docs that drift from the code have come up in every review so far.
 
 ## Testing
 
@@ -34,6 +34,11 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - A lefthook pre-commit hook (`lefthook.yml`) formats the staged files, then runs lint, types and gitleaks. Fix what it finds instead of skipping it.
 - When you finish a turn, a Claude Code hook runs `npm run check:quick` and sends any failure back to you once. Fix it before you stop.
 - A Claude Code hook blocks edits to `.env` and any shell command that names it. The user edits `.env` themselves; to mention it in a file, use the file tools, not the shell.
+
+## Subagents
+
+- `reviewer` (`.claude/agents/reviewer.md`, Sonnet): reviews a branch, commit or range against `docs/REVIEW.md` and reports findings by severity. It only reads: a hook in its file (`.claude/hooks/read-only-bash.mjs`) blocks any shell command that isn't on a list of read-only commands.
+- `ui-check` (`.claude/agents/ui-check.md`, Sonnet): with the app running, opens each page through the Playwright MCP server, screenshots it into the git-ignored `.playwright-mcp/`, and reports what's off-brand or broken against the brand skill and `docs/spec.md`. A hook in its file (`.claude/hooks/ui-check-guard.mjs`) blocks any tool that edits files or runs commands, and any file a browser tool would write outside `.playwright-mcp/`.
 
 ## CI
 

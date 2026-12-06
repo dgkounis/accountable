@@ -6,7 +6,8 @@ import { Measured, TipCard } from "./Measured";
 
 type Step = Dashboard["funnel"][number];
 
-const HEIGHT = 230;
+// Tall enough to fill the bottom row beside the 6 recent activity entries (D7)
+const HEIGHT = 300;
 const TOP = 34; // room for the value above each bar
 const BOTTOM = 40; // room for the name and count below
 const PLOT = HEIGHT - TOP - BOTTOM;

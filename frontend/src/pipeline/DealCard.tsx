@@ -108,7 +108,12 @@ export function DealCard({
             <span className="mono" style={{ color: "var(--ink)" }}>
               {money(deal.value)}
             </span>
-            {date && <> · {date}</>}
+            {date && (
+              <>
+                {" · "}
+                <span className="mono">{date}</span>
+              </>
+            )}
           </div>
         </>
       )}
