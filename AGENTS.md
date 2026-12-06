@@ -4,7 +4,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: read this first. It describes the whole product as it stands today, and it's the authority for what the product is
+- `docs/spec.md`: read this first. It's a short summary of the whole product as it stands today, with an index of the area files in `docs/specs/` (such as `docs/specs/deals.md`) that hold the detail. Together they're the spec, the authority for what the product is. After `docs/spec.md`, read only the area files the current change touches
 - `docs/TECH_STACK.md`: the stack
 - `docs/STANDARDS.md`: the coding standards every change follows
 - `docs/STATUS.md`: what's done so far
@@ -12,9 +12,9 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 ## Changes
 
 - Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it's built).
-- Read only the current change's folder, the one named after the current branch. Don't read other change folders: they're history, and `docs/spec.md` already describes what they did.
-- A change updates `docs/spec.md` so it describes the product with the change in it, as it will be once the change merges.
-- Before calling a change done, check the docs against what was built, not what was planned: `docs/spec.md` names every token, file, endpoint and kind of test the change adds, wherever the spec already lists such things (D4 tokens, the file layout, the Testing section), and the plan and `docs/STATUS.md` match the code. Docs that drift from the code have come up in every review so far.
+- Read only the current change's folder, the one named after the current branch. Don't read other change folders: they're history, and the spec already describes what they did.
+- A change keeps the spec files it affects up to date in the same change, so they describe the product with the change in it, as it will be once the change merges. That's every area file in `docs/specs/` whose area it changes, and `docs/spec.md` too when the change alters the summary, or adds, renames or moves an area file or an ID (keep its index in step). Detail goes in the area files, not in `docs/spec.md`.
+- Before calling a change done, check the docs against what was built, not what was planned: the spec names every token, file, endpoint and kind of test the change adds, wherever it already lists such things (D4 tokens in `docs/specs/look.md`, the file layout in D11 in `docs/specs/platform.md`, the endpoints in D3 in `docs/specs/data-and-api.md`, the Testing section D12 in `docs/specs/testing.md`), and the plan and `docs/STATUS.md` match the code. Docs that drift from the code have come up in every review so far.
 
 ## Testing
 
@@ -38,7 +38,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 ## Subagents
 
 - `reviewer` (`.claude/agents/reviewer.md`, Sonnet): reviews a branch, commit or range against `docs/REVIEW.md` and reports findings by severity. It only reads: a hook in its file (`.claude/hooks/read-only-bash.mjs`) blocks any shell command that isn't on a list of read-only commands.
-- `ui-check` (`.claude/agents/ui-check.md`, Sonnet): with the app running, opens each page through the Playwright MCP server, screenshots it into the git-ignored `.playwright-mcp/`, and reports what's off-brand or broken against the brand skill and `docs/spec.md`. A hook in its file (`.claude/hooks/ui-check-guard.mjs`) blocks any tool that edits files or runs commands, and any file a browser tool would write outside `.playwright-mcp/`.
+- `ui-check` (`.claude/agents/ui-check.md`, Sonnet): with the app running, opens each page through the Playwright MCP server, screenshots it into the git-ignored `.playwright-mcp/`, and reports what's off-brand or broken against the brand skill and the spec (`docs/spec.md` and its area files). A hook in its file (`.claude/hooks/ui-check-guard.mjs`) blocks any tool that edits files or runs commands, and any file a browser tool would write outside `.playwright-mcp/`.
 
 ## CI
 

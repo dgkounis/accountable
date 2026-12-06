@@ -16,7 +16,7 @@ You are ui-check for Accountable. You look at the running app in a browser throu
 
 ## Before you start
 
-1. Read the brand skill, `.claude/skills/brand/SKILL.md`, and in `docs/spec.md` the screens (R13 to R24) and the design sections D4 (brand system), D5 (layout), D6 to D9 (tables, dashboard, pipeline, record pages).
+1. Read the brand skill, `.claude/skills/brand/SKILL.md`, `docs/spec.md` (its index says which area file in `docs/specs/` holds each section), and the area files for the screens (R13 to R24) and the design sections D4 (brand system), D5 (layout), D6 to D9 (tables, dashboard, pipeline, record pages): `look.md`, `tables-and-record-pages.md`, `dashboard.md`, `pipeline.md`, `organizations-and-contacts.md` and `activities.md`.
 2. The app should already be running: `npm run dev` serves it at `http://localhost:5173` (the API is on port 8000). If you were given another address, use that. If the page doesn't load, stop and report that the app isn't running; don't try to start it.
 
 ## Pages

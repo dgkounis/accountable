@@ -1,6 +1,6 @@
 # Status
 
-The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` describes the whole product as it stands today. The MVP's own intent and plan are in `docs/changes/mvp/`.
+The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` summarizes the whole product as it stands today, with an index of the area files in `docs/specs/` that hold the detail. The MVP's own intent and plan are in `docs/changes/mvp/`.
 
 ## Before you start
 
@@ -118,6 +118,8 @@ Tests: 151 backend, 241 frontend unit and 43 end-to-end.
   - review fix: `useTheme()` moved from `App` into a small `ThemedToaster` in `App.tsx`, so switching mode re-renders only the toasts, not the whole app.
 
 Tests: 151 backend, 258 frontend unit and 45 end-to-end.
+
+- **Spec split by product area (branch `multi-user`)**: `docs/spec.md` is now a short summary of the product with an index, and the detail moved, word for word, into one file per area in `docs/specs/`: `organizations-and-contacts.md`, `deals.md`, `activities.md`, `tables-and-record-pages.md`, `pipeline.md`, `dashboard.md`, `look.md`, `platform.md`, `data-and-api.md`, `sample-data.md` and `testing.md`. Decision, R and D numbers are unchanged, and the index lists the file holding each. `AGENTS.md` (read `docs/spec.md`, then only the area files a change touches, and keep those up to date in the same change), `docs/REVIEW.md` (the spec passes cover the area files and the index) and the `reviewer` and `ui-check` agents updated to match. No code changed.
 
 ## Known bugs
 
