@@ -60,7 +60,7 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 
 ## Improve the harness
 
-- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`: look at what went wrong on the change, turn repeated mistakes into rules or checks, remove anything out of date, then improve `docs/IMPROVE.md` itself. `AGENTS.md` points to it.
+- At Deploy, after the review fixes and before the merge, follow `docs/IMPROVE.md`: record what went wrong on the change in this file, turn mistakes that have happened twice (on this change or an earlier one) into rules or checks, remove anything out of date, then improve `docs/IMPROVE.md` itself. `AGENTS.md` points to it.
 
 ## Reset the data
 
@@ -164,6 +164,22 @@ None was Important.
 Matches spec and plan:
 
 - [x] "Before you start" asked for Node.js 20 or later, but `concurrently` (used by `npm run dev` and `npm test`) needs Node 22 or later, and `docs/TECH_STACK.md` says 24 or later. *Fixed:* this file now asks for Node.js 24 or later.
+
+## Review findings (branch `dark-mode` against `main`, using `docs/REVIEW.md`)
+
+None was Important, and there were no bugs or security findings (style was skipped).
+
+Nits:
+
+- [ ] The Lost stage's `onColor` is `--on-bright` (Midnight), which is about 2.2:1 on the dark `--lost` fill (`frontend/src/lib/stages.ts`). Nothing writes text on the Lost fill today (the stage bar shows open stages only), so nobody sees it. The token test checks text against the panel and page, not against the fills it sits on.
+- [ ] `docs/spec.md` D4 doesn't list `--status-lead`, `--status-qualified`, `--status-customer` or `--ink-line`, and its Testing section doesn't name the "colors only in `tokens.css`" unit test.
+- [x] Switching mode re-rendered the whole app, because `useTheme()` was in `App`. *Fixed:* it's in a small `ThemedToaster` in `App.tsx`.
+
+What else went wrong on this change (for `docs/IMPROVE.md`):
+
+- Prettier flagged every file on a Windows checkout with `core.autocrlf=true`. *Fixed by a tool:* `.gitattributes` checks out text files with LF.
+- ESLint and tsc caught an unused variable in `tokens.test.ts` while its tests were being written first. Fixed straight away.
+- The plan's checks by hand included the browser's own date picker pop-up, which the agent can't screenshot. The person checked it.
 
 ## Checks by hand
 

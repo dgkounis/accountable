@@ -14,6 +14,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - Each change has its own folder, `docs/changes/<branch name>/`, named after its git branch, with its `intent.md` (what the change is for) and `plan.md` (how it's built).
 - Read only the current change's folder, the one named after the current branch. Don't read other change folders: they're history, and `docs/spec.md` already describes what they did.
 - A change updates `docs/spec.md` so it describes the product with the change in it, as it will be once the change merges.
+- Before calling a change done, check the docs against what was built, not what was planned: `docs/spec.md` names every token, file, endpoint and kind of test the change adds, wherever the spec already lists such things (D4 tokens, the file layout, the Testing section), and the plan and `docs/STATUS.md` match the code. Docs that drift from the code are the most repeated review finding.
 
 ## Testing
 
