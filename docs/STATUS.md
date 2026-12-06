@@ -109,6 +109,7 @@ Tests: 151 backend, 241 frontend unit and 43 end-to-end.
   - two tokens the plan didn't list: `--select-arrow` (the drop-down arrow is an SVG image, so its color can't come from `--ink`) and `--float-ring`, a faint edge in dark mode round dialogs, menus, tooltips and a dragged card, which a black shadow can't lift off a black panel. Both are in D4.
   - no `readTheme()` in `theme.ts`: the inline script in `index.html` is what reads the saved choice, so the unit tests run that script itself (`src/test/pageStart.ts`), which also catches the key drifting between it and `theme.ts`. `useTheme()` follows the attribute on `<html>`, so the toggle stays right when storage is blocked.
   - Vitest now returns `.css?raw` imports as text (`css.include` in `vite.config.ts`) so the token test can read the stylesheets; other CSS is still skipped.
+  - review fix: `useTheme()` moved from `App` into a small `ThemedToaster` in `App.tsx`, so switching mode re-renders only the toasts, not the whole app.
 
 Tests: 151 backend, 258 frontend unit and 45 end-to-end.
 
@@ -186,7 +187,7 @@ From Proof in `docs/changes/dark-mode/plan.md`, checked in Chrome at 1440 by 900
 - [x] Dark mode: every screen in phase 4 is readable, with no white patches, no Midnight text on black, and visible focus rings: dashboard (charts, tooltips, follow-ups dialog), pipeline (dragging, late cards, Won and Lost), the three tables (search, status filter, actions menu, empty search), the three record pages (timeline, Log activity, date and time fields), the deal form, a delete dialog, a toast, and the loading and error states
 - [x] Charts in dark mode: axis text, grid lines, tooltips, the revenue line's dots and the funnel's join shapes are all visible
 - [x] Reloading a page in dark mode shows no flash of light mode (checked with the app's script held back for 2 seconds: the page stays `#04232E`)
-- [ ] The browser's own date picker pop-up in dark mode (the fields themselves are checked; the pop-up can't be screenshotted)
+- [x] The browser's own date picker pop-up in dark mode (checked by hand by the user; the pop-up can't be screenshotted)
 - [x] The screenshots: `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png` and `pipeline-dark.png` in `docs/changes/dark-mode/`
 
 ## Notes

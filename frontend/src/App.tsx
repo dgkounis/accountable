@@ -46,8 +46,13 @@ function Shell() {
   );
 }
 
-export default function App() {
+/** Toasts in Sonner's light or dark look. Only this re-renders when the mode changes. */
+function ThemedToaster() {
   const theme = useTheme();
+  return <Toaster theme={theme} position="bottom-right" toastOptions={{ duration: 3500 }} />;
+}
+
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -55,7 +60,7 @@ export default function App() {
           <Shell />
         </NewDealProvider>
       </BrowserRouter>
-      <Toaster theme={theme} position="bottom-right" toastOptions={{ duration: 3500 }} />
+      <ThemedToaster />
     </QueryClientProvider>
   );
 }
