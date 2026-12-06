@@ -1,4 +1,4 @@
-/* Base styles and shared components. Light mode only (intent.md). */
+/* Base styles and shared components. Colors come from tokens.css, so they follow the mode. */
 * {
   box-sizing: border-box;
   margin: 0;
@@ -96,7 +96,7 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--ink);
+  background: var(--mark);
   display: grid;
   place-items: center;
 }
@@ -131,8 +131,21 @@ button {
 
 .tab.active {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--on-bright);
   font-weight: 600;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-control);
 }
 
 /* Buttons */
@@ -164,19 +177,20 @@ button {
 
 .btn.primary {
   background: var(--sea-green);
+  color: var(--on-bright);
 }
 
 .btn.primary:hover {
-  background: color-mix(in srgb, var(--ink) 8%, var(--sea-green));
+  background: color-mix(in srgb, var(--on-bright) 8%, var(--sea-green));
 }
 
 .btn.danger {
   background: var(--raspberry);
-  color: #fff;
+  color: var(--on-strong);
 }
 
 .btn.danger:hover {
-  background: color-mix(in srgb, var(--ink) 12%, var(--raspberry));
+  background: color-mix(in srgb, var(--on-bright) 12%, var(--raspberry));
 }
 
 .btn.ghost {
@@ -394,7 +408,7 @@ h1 {
 
 .pill.alert {
   background: var(--raspberry);
-  color: #fff;
+  color: var(--on-strong);
 }
 
 .pill.soft {
@@ -404,7 +418,7 @@ h1 {
 
 .tag-late {
   background: var(--raspberry);
-  color: #fff;
+  color: var(--on-strong);
   border-radius: 99px;
   font-size: 10px;
   font-weight: 700;
@@ -512,7 +526,7 @@ h1 {
 .textarea:focus {
   outline: 2px solid var(--cerulean);
   outline-offset: 0;
-  background: #fff;
+  background: var(--panel);
 }
 
 .textarea {
@@ -522,7 +536,7 @@ h1 {
 
 .select {
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23073B4C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--select-arrow);
   background-repeat: no-repeat;
   background-position: right 10px center;
   padding-right: 34px;
@@ -563,7 +577,7 @@ h1 {
 }
 
 .segmented button[aria-pressed="true"] {
-  background: #fff;
+  background: var(--panel);
   color: var(--ink);
   font-weight: 600;
 }
@@ -579,7 +593,7 @@ h1 {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(7, 59, 76, 0.35);
+  background: var(--overlay);
   z-index: 50;
 }
 
@@ -596,7 +610,9 @@ h1 {
   border-radius: var(--radius-panel);
   padding: 24px;
   z-index: 51;
-  box-shadow: 0 24px 64px rgba(7, 59, 76, 0.18);
+  box-shadow:
+    0 0 0 1px var(--float-ring),
+    0 24px 64px color-mix(in srgb, var(--shadow) 18%, transparent);
 }
 
 .dialog.small {
@@ -639,7 +655,9 @@ h1 {
   border-radius: var(--radius-card);
   padding: 6px;
   min-width: 160px;
-  box-shadow: 0 12px 32px rgba(7, 59, 76, 0.16);
+  box-shadow:
+    0 0 0 1px var(--float-ring),
+    0 12px 32px color-mix(in srgb, var(--shadow) 16%, transparent);
   z-index: 60;
 }
 
@@ -668,8 +686,8 @@ h1 {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  border: 2px solid rgba(7, 59, 76, 0.3);
-  background: #fff;
+  border: 2px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  background: var(--panel);
   display: grid;
   place-items: center;
   flex: none;
@@ -761,7 +779,7 @@ h1 {
 }
 
 .data-table tbody tr:hover td {
-  background: color-mix(in srgb, var(--page) 60%, white);
+  background: color-mix(in srgb, var(--page) 60%, var(--panel));
 }
 
 .data-table .num {
@@ -846,7 +864,7 @@ h1 {
 
 .banner-late {
   margin-top: 16px;
-  background: color-mix(in srgb, var(--raspberry) 10%, white);
+  background: color-mix(in srgb, var(--raspberry) 10%, var(--panel));
   color: var(--raspberry-text);
   border-radius: var(--radius-card);
   padding: 10px 14px;
@@ -959,7 +977,7 @@ h1 {
 }
 
 .entry-icon.stage {
-  background: color-mix(in srgb, var(--sea-green) 20%, white);
+  background: color-mix(in srgb, var(--sea-green) 20%, var(--panel));
 }
 
 .entry-body {
@@ -1000,7 +1018,7 @@ h1 {
 }
 
 .due.overdue {
-  background: color-mix(in srgb, var(--raspberry) 14%, white);
+  background: color-mix(in srgb, var(--raspberry) 14%, var(--panel));
   color: var(--raspberry-text);
 }
 
@@ -1041,13 +1059,13 @@ h1 {
   }
 }
 
-/* Secondary buttons sitting on the page background get a white fill */
+/* Secondary buttons sitting on the page background get the panel fill */
 .page-head .btn:not(.primary):not(.danger) {
   background: var(--panel);
 }
 
 .page-head .btn:not(.primary):not(.danger):hover {
-  background: color-mix(in srgb, var(--ink) 6%, white);
+  background: color-mix(in srgb, var(--ink) 6%, var(--panel));
 }
 
 /* Pipeline board (D8) */
@@ -1151,14 +1169,17 @@ h1 {
 
 .deal-card.lifted {
   cursor: grabbing;
-  box-shadow: 0 14px 32px rgba(7, 59, 76, 0.18);
+  box-shadow:
+    0 0 0 1px var(--float-ring),
+    0 14px 32px color-mix(in srgb, var(--shadow) 18%, transparent);
   /* No rotation: dnd-kit measures this card, and a tilted box throws off keyboard moves */
 }
 
 .deal-card.late.lifted {
   box-shadow:
     inset 0 0 0 2px var(--raspberry),
-    0 14px 32px rgba(7, 59, 76, 0.18);
+    0 0 0 1px var(--float-ring),
+    0 14px 32px color-mix(in srgb, var(--shadow) 18%, transparent);
 }
 
 .deal-card.placeholder {
@@ -1248,7 +1269,7 @@ h1 {
   justify-content: center;
   gap: 6px;
   height: 40px;
-  border: 2px dashed rgba(7, 59, 76, 0.2);
+  border: 2px dashed color-mix(in srgb, var(--ink) 20%, transparent);
   border-radius: var(--radius-card);
   background: transparent;
   color: var(--ink-muted);
@@ -1260,8 +1281,8 @@ h1 {
 
 .add-deal:hover {
   color: var(--ink);
-  border-color: rgba(7, 59, 76, 0.35);
-  background: color-mix(in srgb, white 40%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 35%, transparent);
+  background: color-mix(in srgb, var(--panel) 40%, transparent);
 }
 
 .older-link {
@@ -1379,7 +1400,7 @@ h1 {
 }
 
 .follow-up.overdue {
-  background: color-mix(in srgb, var(--raspberry) 7%, white);
+  background: color-mix(in srgb, var(--raspberry) 7%, var(--panel));
 }
 
 .follow-up .checkbox {
@@ -1500,7 +1521,9 @@ h1 {
   background: var(--panel);
   border-radius: var(--radius-control);
   padding: 8px 12px;
-  box-shadow: 0 8px 24px rgba(7, 59, 76, 0.14);
+  box-shadow:
+    0 0 0 1px var(--float-ring),
+    0 8px 24px color-mix(in srgb, var(--shadow) 14%, transparent);
   font-size: 12px;
   line-height: 18px;
   color: var(--ink);

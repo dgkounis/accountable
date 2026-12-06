@@ -104,7 +104,17 @@ Tests: 151 backend, 76 frontend unit and 43 end-to-end. `npm test` passes from a
 
 Tests: 151 backend, 241 frontend unit and 43 end-to-end.
 
+- **Dark mode (branch `dark-mode`, `docs/changes/dark-mode/`)**: a "Dark mode" toggle in the top bar on every page (R24). The choice is kept in `localStorage` (decision 11), and an inline script in `frontend/index.html` applies it before the page draws. Every color now lives in `tokens.css` as a token, with a `:root[data-theme="dark"]` block for dark mode; charts, dialogs, menus, toasts and the browser's own controls follow the mode. Light mode is unchanged apart from the toggle: compared pixel by pixel with `main` on 8 pages and a dialog, nothing differs by more than 2/255 in any color channel (the Lost dot and chips, and the checkbox border, by 1 or 2). Differences from the plan:
+  - no `--link` token: links were already `--cerulean-text`, not Cerulean, so moving them to Cerulean would have changed light mode. Decision 13 and D4 in the spec are corrected.
+  - two tokens the plan didn't list: `--select-arrow` (the drop-down arrow is an SVG image, so its color can't come from `--ink`) and `--float-ring`, a faint edge in dark mode round dialogs, menus, tooltips and a dragged card, which a black shadow can't lift off a black panel. Both are in D4.
+  - no `readTheme()` in `theme.ts`: the inline script in `index.html` is what reads the saved choice, so the unit tests run that script itself (`src/test/pageStart.ts`), which also catches the key drifting between it and `theme.ts`. `useTheme()` follows the attribute on `<html>`, so the toggle stays right when storage is blocked.
+  - Vitest now returns `.css?raw` imports as text (`css.include` in `vite.config.ts`) so the token test can read the stylesheets; other CSS is still skipped.
+
+Tests: 151 backend, 258 frontend unit and 45 end-to-end.
+
 ## Known bugs
+
+- [ ] The deal form's "Organization" field shows "No organization" when editing a deal that has one, so saving the form without touching it removes the deal's organization. Found while checking dark mode; `main` does the same, so dark mode didn't cause it. Probably related to the "Main contact" bug below.
 
 - [ ] In the deal form, choosing an organization with exactly one contact fills that contact in, but the "Main contact" box still shows "No main contact". Saving sends the contact anyway. It was there before the checks were added; a likely cause is the contact's option moving into the "At this organization" group as the list re-renders.
 
@@ -167,6 +177,17 @@ The walkthrough in `docs/changes/mvp/plan.md` (Proof, "Checks by hand"). Ticked 
 - [ ] The browser opens on the dashboard when `npm run dev` starts
 - [ ] Use every section and action the way a salesperson would: tables, the status filter, follow-ups, dragging cards, winning and losing deals
 - [ ] Turn off the network and use the app
+
+### Dark mode
+
+From Proof in `docs/changes/dark-mode/plan.md`, checked in Chrome at 1440 by 900 on the sample data while building.
+
+- [x] Light mode, side by side with `main` at the same window size: the dashboard, pipeline, the three tables, the three record pages and the New deal dialog match pixel for pixel apart from the toggle, to within 2/255 (see Done). A toast wasn't compared pixel for pixel; its light look isn't touched by this change.
+- [x] Dark mode: every screen in phase 4 is readable, with no white patches, no Midnight text on black, and visible focus rings: dashboard (charts, tooltips, follow-ups dialog), pipeline (dragging, late cards, Won and Lost), the three tables (search, status filter, actions menu, empty search), the three record pages (timeline, Log activity, date and time fields), the deal form, a delete dialog, a toast, and the loading and error states
+- [x] Charts in dark mode: axis text, grid lines, tooltips, the revenue line's dots and the funnel's join shapes are all visible
+- [x] Reloading a page in dark mode shows no flash of light mode (checked with the app's script held back for 2 seconds: the page stays `#04232E`)
+- [ ] The browser's own date picker pop-up in dark mode (the fields themselves are checked; the pop-up can't be screenshotted)
+- [x] The screenshots: `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png` and `pipeline-dark.png` in `docs/changes/dark-mode/`
 
 ## Notes
 

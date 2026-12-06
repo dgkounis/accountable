@@ -17,7 +17,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
-    css: false,
+    // Stylesheets stay unprocessed, except read as text (?raw) by the token tests
+    css: { include: [/\.css\?raw$/] },
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],

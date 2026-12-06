@@ -38,7 +38,7 @@ function SortableCard({
 }
 
 /**
- * One stage on the board: a white header with the stage's figures, then its cards. The whole
+ * One stage on the board: a header panel with the stage's figures, then its cards. The whole
  * column is a drop target, so a card can land below the last card or in an empty column (D8).
  * `totalsFrom` are the deals the header adds up: the saved deals, changed at once by a move.
  */

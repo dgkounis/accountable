@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { Toaster } from "sonner";
 import { NewDealProvider } from "./components/NewDeal";
 import { TopBar } from "./components/TopBar";
+import { useTheme } from "./lib/theme";
 import { ContactPage } from "./routes/ContactPage";
 import { Contacts } from "./routes/Contacts";
 import { Dashboard } from "./routes/Dashboard";
@@ -46,6 +47,7 @@ function Shell() {
 }
 
 export default function App() {
+  const theme = useTheme();
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -53,7 +55,7 @@ export default function App() {
           <Shell />
         </NewDealProvider>
       </BrowserRouter>
-      <Toaster position="bottom-right" toastOptions={{ duration: 3500 }} />
+      <Toaster theme={theme} position="bottom-right" toastOptions={{ duration: 3500 }} />
     </QueryClientProvider>
   );
 }

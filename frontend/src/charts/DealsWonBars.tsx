@@ -1,7 +1,6 @@
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import type { Dashboard } from "../api/types";
 import { money, plural } from "../lib/format";
-import { SEA_GREEN } from "../lib/stages";
 import { AXIS, GRID, Measured, TipCard } from "./Measured";
 import { monthInitial, monthLong } from "./months";
 
@@ -41,7 +40,7 @@ export function DealsWonBars({ months }: { months: Month[] }) {
             width={40}
           />
           <Tooltip
-            cursor={{ fill: "rgba(7, 59, 76, 0.04)" }}
+            cursor={{ fill: "color-mix(in srgb, var(--ink) 4%, transparent)" }}
             content={({ active, payload }) => {
               const row = active && payload?.[0] ? (payload[0].payload as Month) : null;
               return row ? (
@@ -54,7 +53,7 @@ export function DealsWonBars({ months }: { months: Month[] }) {
           />
           <Bar
             dataKey="deals_won"
-            fill={SEA_GREEN}
+            fill="var(--sea-green)"
             radius={[4, 4, 0, 0]}
             maxBarSize={18}
             isAnimationActive={false}

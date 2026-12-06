@@ -130,6 +130,14 @@ describe("the top bar (R13, D5)", () => {
     expect(lastLocation).toBe("/pipeline");
   });
 
+  it("has the dark mode toggle beside New deal, on every page (R24)", () => {
+    renderWithProviders(<TopBar />, { url: "/contacts/3" });
+    const bar = screen.getByRole("banner");
+    expect(within(bar).getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "New deal" })).toBeInTheDocument();
+    expect(within(bar).getAllByRole("link")).toHaveLength(6);
+  });
+
   it("opens the new deal form from any page, and closes it again", async () => {
     fakeApi();
     renderWithProviders(

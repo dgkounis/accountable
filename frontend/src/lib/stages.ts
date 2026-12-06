@@ -1,4 +1,4 @@
-/** Stage order, labels, colors and usual probabilities (R6, spec concern 2, D4). */
+/** Stage order, labels, colors and usual probabilities (R6, spec concern 2, D4). Colors are tokens. */
 import type { ActivityType, Stage, Status } from "../api/types";
 
 export interface StageInfo {
@@ -10,7 +10,7 @@ export interface StageInfo {
   color: string;
   /** Text color on top of the fill. */
   onColor: string;
-  /** Text color on white, for chips. */
+  /** Text color on the panel, for chips. */
   text: string;
 }
 
@@ -20,54 +20,54 @@ export const STAGES: StageInfo[] = [
     label: "New",
     probability: 10,
     open: true,
-    color: "#CDD8DB",
-    onColor: "#073B4C",
-    text: "#073B4C",
+    color: "var(--stage-new)",
+    onColor: "var(--on-bright)",
+    text: "var(--ink)",
   },
   {
     key: "qualified",
     label: "Qualified",
     probability: 20,
     open: true,
-    color: "#118AB2",
-    onColor: "#FFFFFF",
-    text: "#0E7698",
+    color: "var(--stage-qualified)",
+    onColor: "var(--on-strong)",
+    text: "var(--cerulean-text)",
   },
   {
     key: "proposal",
     label: "Proposal",
     probability: 40,
     open: true,
-    color: "#FFC145",
-    onColor: "#073B4C",
-    text: "#8C5E00",
+    color: "var(--stage-proposal)",
+    onColor: "var(--on-bright)",
+    text: "var(--marigold-text)",
   },
   {
     key: "negotiation",
     label: "Negotiation",
     probability: 60,
     open: true,
-    color: "#F78C6B",
-    onColor: "#073B4C",
-    text: "#B04A2A",
+    color: "var(--stage-negotiation)",
+    onColor: "var(--on-bright)",
+    text: "var(--coral-text)",
   },
   {
     key: "won",
     label: "Won",
     probability: 100,
     open: false,
-    color: "#06D6A0",
-    onColor: "#073B4C",
-    text: "#03805F",
+    color: "var(--stage-won)",
+    onColor: "var(--on-bright)",
+    text: "var(--sea-green-text)",
   },
   {
     key: "lost",
     label: "Lost",
     probability: 0,
     open: false,
-    color: "#A8BAC0",
-    onColor: "#073B4C",
-    text: "#4B6E7A",
+    color: "var(--stage-lost)",
+    onColor: "var(--on-bright)",
+    text: "var(--lost-text)",
   },
 ];
 
@@ -95,9 +95,27 @@ export const STATUSES: {
   color: string;
   text: string;
 }[] = [
-  { key: "lead", label: "Lead", plural: "Leads", color: "#FFC145", text: "#8C5E00" },
-  { key: "qualified", label: "Qualified", plural: "Qualified", color: "#118AB2", text: "#0E7698" },
-  { key: "customer", label: "Customer", plural: "Customers", color: "#06D6A0", text: "#03805F" },
+  {
+    key: "lead",
+    label: "Lead",
+    plural: "Leads",
+    color: "var(--status-lead)",
+    text: "var(--marigold-text)",
+  },
+  {
+    key: "qualified",
+    label: "Qualified",
+    plural: "Qualified",
+    color: "var(--status-qualified)",
+    text: "var(--cerulean-text)",
+  },
+  {
+    key: "customer",
+    label: "Customer",
+    plural: "Customers",
+    color: "var(--status-customer)",
+    text: "var(--sea-green-text)",
+  },
 ];
 
 export function statusInfo(status: Status) {
@@ -109,6 +127,3 @@ export const ACTIVITY_TYPES: { key: ActivityType; label: string }[] = [
   { key: "call", label: "Call" },
   { key: "email", label: "Email" },
 ];
-
-export const INK = "#073B4C";
-export const SEA_GREEN = "#06D6A0";

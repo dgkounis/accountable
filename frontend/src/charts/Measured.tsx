@@ -34,12 +34,12 @@ export function Measured({
 
 export const AXIS = {
   fontSize: 12,
-  fill: "rgba(7, 59, 76, 0.65)",
+  fill: "var(--ink-muted)",
   fontFamily: "Instrument Sans, sans-serif",
 };
-export const GRID = "rgba(7, 59, 76, 0.08)";
+export const GRID = "var(--ink-line)";
 
-/** A white rounded tooltip card (D7). */
+/** A rounded tooltip card in the panel color (D7). */
 export function TipCard({ title, lines }: { title: string; lines: string[] }) {
   return (
     <div className="chart-tip">

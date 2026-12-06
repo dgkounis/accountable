@@ -53,7 +53,7 @@ export function Funnel({ steps }: { steps: Step[] }) {
                   <g key={`link-${step.stage}`}>
                     <path
                       d={`M${a.x + bar},${a.y}L${b.x},${b.y}L${b.x},${base}L${a.x + bar},${base}Z`}
-                      fill="rgba(7, 59, 76, 0.05)"
+                      fill="color-mix(in srgb, var(--ink) 5%, transparent)"
                     />
                     {share !== null && (
                       <text

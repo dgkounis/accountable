@@ -7,7 +7,7 @@ export function StageChip({ stage }: { stage: Stage }) {
   return (
     <span
       className="chip"
-      style={{ background: `color-mix(in srgb, ${s.color} 22%, white)`, color: s.text }}
+      style={{ background: `color-mix(in srgb, ${s.color} 22%, var(--panel))`, color: s.text }}
     >
       {s.label}
     </span>
@@ -19,7 +19,7 @@ export function StatusChip({ status }: { status: Status }) {
   return (
     <span
       className="chip"
-      style={{ background: `color-mix(in srgb, ${s.color} 18%, white)`, color: s.text }}
+      style={{ background: `color-mix(in srgb, ${s.color} 18%, var(--panel))`, color: s.text }}
     >
       {s.label}
     </span>

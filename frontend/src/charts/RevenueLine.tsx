@@ -1,7 +1,6 @@
 import { Area, AreaChart, CartesianGrid, Tooltip, XAxis, YAxis } from "recharts";
 import type { Dashboard } from "../api/types";
 import { money, moneyShort, plural } from "../lib/format";
-import { SEA_GREEN } from "../lib/stages";
 import { AXIS, GRID, Measured, TipCard } from "./Measured";
 import { monthLong, monthName } from "./months";
 import { niceMax, quarterTicks } from "./scale";
@@ -22,8 +21,8 @@ export function RevenueLine({ months }: { months: Month[] }) {
         >
           <defs>
             <linearGradient id="revenue-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={SEA_GREEN} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={SEA_GREEN} stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--sea-green)" stopOpacity={0.22} />
+              <stop offset="100%" stopColor="var(--sea-green)" stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid vertical={false} stroke={GRID} />
@@ -59,11 +58,11 @@ export function RevenueLine({ months }: { months: Month[] }) {
           <Area
             type="linear"
             dataKey="revenue_won"
-            stroke={SEA_GREEN}
+            stroke="var(--sea-green)"
             strokeWidth={2.5}
             fill="url(#revenue-fill)"
-            dot={{ r: 4, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: SEA_GREEN, stroke: "#fff", strokeWidth: 2 }}
+            dot={{ r: 4, fill: "var(--sea-green)", stroke: "var(--panel)", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "var(--sea-green)", stroke: "var(--panel)", strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </AreaChart>

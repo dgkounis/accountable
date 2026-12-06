@@ -35,7 +35,7 @@ export function DoneCheckbox({
       }
     >
       <Checkbox.Indicator>
-        <Check size={13} strokeWidth={3} color="#073B4C" />
+        <Check size={13} strokeWidth={3} color="var(--on-bright)" />
       </Checkbox.Indicator>
     </Checkbox.Root>
   );

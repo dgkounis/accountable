@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { NavLink } from "react-router";
 import { useNewDeal } from "./NewDeal";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** The board icon from design option B: three columns, shortest last. Lucide has no match. */
 const Pipeline = createLucideIcon("pipeline", [
@@ -48,15 +49,13 @@ export function TopBar() {
           </NavLink>
         ))}
       </nav>
-      <button
-        type="button"
-        className="btn primary"
-        style={{ marginLeft: "auto" }}
-        onClick={() => newDeal()}
-      >
-        <Plus size={16} aria-hidden="true" />
-        <span className="btn-label">New deal</span>
-      </button>
+      <div className="topbar-actions">
+        <ThemeToggle />
+        <button type="button" className="btn primary" onClick={() => newDeal()}>
+          <Plus size={16} aria-hidden="true" />
+          <span className="btn-label">New deal</span>
+        </button>
+      </div>
     </header>
   );
 }

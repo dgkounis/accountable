@@ -32,7 +32,7 @@ Points the requirements below depend on, and what was decided for each.
 10. **What "today" means.** Late deals, overdue follow-ups and close dates all depend on today's date. Today is the date on the computer the app runs on, which is right while the backend and browser run on the same machine. Times are stored in UTC (D2), so nothing stored has to change if the app is ever deployed, but "today" would then need to follow each user's time zone.
 11. **Where the light or dark choice is kept.** R20 keeps every change in the database. The light or dark choice is the one exception: it's kept in the browser's `localStorage`, because it's a display preference, not business data, and because the page can then pick the mode before it draws, with no flash of light mode. The choice belongs to the browser, so a second browser starts in light mode. Once there are user accounts, it could move to each user's settings.
 12. **The logo mark on black.** The logo mark is a Midnight square with a Sea Green square inside, and Midnight all but disappears on a black top bar (1.7:1). The brand has no dark version of the mark, so in dark mode the outer square is Sea Mist, the brand's ink on dark backgrounds, with the same Sea Green square inside.
-13. **Links in each mode.** In light mode, links are Cerulean (`#118AB2`, 4.1:1 on white), which is just under the 4.5:1 rule in D4. That's kept as it is, because light mode must not change. In dark mode, plain Cerulean is only 4.1:1 on the page background too, so links use the lighter `--cerulean-text`, which passes the rule.
+13. **Links in each mode.** Links are `--cerulean-text` in both modes, never plain Cerulean, which is only 4.1:1 on white and on the dark page. That's `#0E7698` (5.2:1 on white) in light mode, as it was before dark mode, and the lighter `#58ADC9` in dark mode, so links pass the 4.5:1 rule in D4 in both.
 
 ## Part 1: Requirements
 
@@ -267,8 +267,8 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 | `--marigold-text` | `#8C5E00` | `#FFD47D` | Marigold as text |
 | `--coral` | `#F78C6B` | same | Negotiation, tertiary series |
 | `--coral-text` | `#B04A2A` | `#F9A389` | Coral as text |
-| `--cerulean` | `#118AB2` | same | Qualified, info, focus rings, links in light mode |
-| `--cerulean-text` | `#0E7698` | `#58ADC9` | Cerulean as text, links in dark mode (decision 13) |
+| `--cerulean` | `#118AB2` | same | Qualified, info, focus rings |
+| `--cerulean-text` | `#0E7698` | `#58ADC9` | Cerulean as text, links (decision 13) |
 | `--raspberry` | `#EF476F` | same | Late deals, overdue follow-ups, delete buttons |
 | `--raspberry-text` | `#C42A50` | `#F37593` | Raspberry as text |
 | `--sea-mist` | `#CDD8DB` | same | New stage, neutral chips |
@@ -279,6 +279,8 @@ All responses are JSON under `/api`. Validation errors come back as 422 with an 
 | `--mark` | Midnight | Sea Mist | The logo mark's outer square (decision 12) |
 | `--shadow` | Midnight | `#000000` | Shadow color: the dragged card's lift, dialogs, tooltips |
 | `--overlay` | Midnight at 35% | black at 60% | Behind dialogs |
+| `--float-ring` | none (transparent) | Sea Mist at 16% | A 1 px edge round dialogs, menus, tooltips and a dragged card, which a black shadow can't lift off a black panel |
+| `--select-arrow` | Midnight chevron | Sea Mist chevron | The arrow drawn in drop-down fields (an SVG image, so it can't use `--ink`) |
 
 - The dark `-text` versions are the brand colors lightened, as the brand asks for text on dark backgrounds.
 - Sea Green, Marigold and Coral fill shapes with Midnight text on top (`--on-bright`), in both modes. Cerulean and Raspberry fill shapes with white text on top (`--on-strong`).
@@ -416,7 +418,7 @@ backend/migrations/     Alembic env.py and versions/
 backend/tests/          pytest
 frontend/src/           main.tsx, App.tsx, routes/, components/, forms/, pipeline/, charts/,
                         api/ (generated openapi.json and schema.d.ts, client and query hooks),
-                        lib/ (format.ts, pipeline.ts, schemas.ts, stages.ts, theme.ts),
+                        lib/ (format.ts, pipeline.ts, schemas.ts, stages.ts, theme.ts: the mode and its toggle hook),
                         styles/ (tokens.css, global.css), test/
 frontend/index.html     includes the small script that applies the saved mode before the page draws (R24)
 e2e/                    Playwright tests and playwright.config.ts

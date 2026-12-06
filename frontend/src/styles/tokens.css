@@ -1,4 +1,4 @@
-/* Brand tokens (spec D4). */
+/* Brand tokens (spec D4). Every color in the app is written here and nowhere else. */
 :root {
   --page: #f0f4f5;
   --panel: #ffffff;
@@ -19,6 +19,17 @@
   --raspberry-text: #c42a50; /* 5.4:1 on white */
   --sea-mist: #cdd8db;
   --lost: rgba(7, 59, 76, 0.35);
+  --lost-text: #4b6e7a;
+
+  /* Text on bright fills stays Midnight, and on strong fills white, in both modes */
+  --on-bright: #073b4c;
+  --on-strong: #ffffff;
+  --mark: #073b4c;
+  --shadow: #073b4c;
+  --overlay: rgba(7, 59, 76, 0.35);
+  /* Edge of floating surfaces (dialogs, menus, tooltips, a dragged card): none in light mode */
+  --float-ring: transparent;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23073B4C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   --stage-new: var(--sea-mist);
   --stage-qualified: var(--cerulean);
@@ -26,6 +37,10 @@
   --stage-negotiation: var(--coral);
   --stage-won: var(--sea-green);
   --stage-lost: var(--lost);
+
+  --status-lead: var(--marigold);
+  --status-qualified: var(--cerulean);
+  --status-customer: var(--sea-green);
 
   --radius-panel: 16px;
   --radius-card: 12px;
@@ -37,4 +52,34 @@
   --font-sans: "Instrument Sans", system-ui, sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/*
+ * Dark mode (R24): the same tokens on the brand's dark surfaces, a Midnight-dark page, black
+ * panels and Sea Mist ink. The -text colors are lightened for dark backgrounds; the fills stay.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: rgba(205, 216, 219, 0.65);
+  --ink-faint: rgba(205, 216, 219, 0.1);
+  --ink-line: rgba(205, 216, 219, 0.12);
+
+  --sea-green-text: #51e2bd;
+  --marigold-text: #ffd47d;
+  --coral-text: #f9a389;
+  --cerulean-text: #58adc9;
+  --raspberry-text: #f37593;
+  --lost: #4b6e7a;
+  --lost-text: #a8bac0;
+
+  --mark: #cdd8db;
+  --shadow: #000000;
+  --overlay: rgba(0, 0, 0, 0.6);
+  /* A black shadow can't lift a black surface off a black panel, so it gets a faint edge */
+  --float-ring: rgba(205, 216, 219, 0.16);
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23CDD8DB' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
