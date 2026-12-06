@@ -1,6 +1,6 @@
 # Git hooks. `npm install` installs them (the prepare script runs `lefthook install`).
 # The pre-commit hook formats the staged files, then runs lint, types and gitleaks.
-# It skips the tests to stay quick: `npm run check` and CI run them.
+# It skips the tests to stay quick: `npm run check` runs them all, and CI runs the unit tests.
 glob_matcher: doublestar
 
 pre-commit:

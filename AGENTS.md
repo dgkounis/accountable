@@ -42,7 +42,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## CI
 
-- `.github/workflows/ci.yml` runs gitleaks, then `npm run check`, on every push to any branch, and uploads the Playwright report if it fails. It uses no secrets; keep it that way.
+- `.github/workflows/ci.yml` runs gitleaks, then `npm run check:quick`, on every push to any branch. It leaves out the end-to-end tests, so run `npm run check` locally before calling work done. It uses no secrets; keep it that way.
 
 ## Deploy
 

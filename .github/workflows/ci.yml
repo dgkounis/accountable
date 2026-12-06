@@ -52,18 +52,6 @@ jobs:
           npm ci
           uv sync --locked
 
-      # The end-to-end tests use the Google Chrome already on GitHub's runner
-      - name: Show Chrome version
-        run: google-chrome --version
-
-      - name: npm run check
-        run: npm run check
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
-          if-no-files-found: ignore
+      # Every check without the end-to-end tests, which run locally in `npm run check`
+      - name: npm run check:quick
+        run: npm run check:quick

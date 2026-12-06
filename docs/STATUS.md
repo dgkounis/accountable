@@ -62,7 +62,7 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 
 ## CI
 
-- **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, runs on every push to any branch. First it installs gitleaks and scans every commit and the working copy, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check` with the Google Chrome already on GitHub's runner. If it fails, it uploads the Playwright HTML report as the `playwright-report` artifact. Playwright writes that report only on CI. The workflow uses no secrets.
+- **GitHub Actions (`.github/workflows/ci.yml`):** one job, `check`, runs on every push to any branch. First it installs gitleaks and scans every commit and the working copy, so a leaked secret fails the run straight away. Then it installs Node 26 and the latest uv, and runs `npm run check:quick`: every check except the end-to-end tests, which run only locally, in `npm run check`. The workflow uses no secrets.
 
 ## Improve the harness
 
