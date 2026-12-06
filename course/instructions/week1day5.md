@@ -57,6 +57,7 @@ git commit -m "CI: leave out the end-to-end tests"
 git checkout main
 git merge subagents
 git branch -d subagents
+git push origin main
 ```
 
 ## Part 2: Sign-in, search and a user menu
