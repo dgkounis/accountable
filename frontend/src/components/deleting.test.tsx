@@ -8,6 +8,7 @@ import { renderWithProviders } from "../test/render";
 import { ConfirmDelete } from "./ConfirmDelete";
 import { ConfirmEntryDelete } from "./ConfirmEntryDelete";
 import { DoneCheckbox } from "./DoneCheckbox";
+import { PRIYA } from "../test/factories";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -92,6 +93,7 @@ describe("deleting a record (R11, D5)", () => {
 function entry(fields: Partial<TimelineEntry>): TimelineEntry {
   return {
     kind: "activity",
+    by: PRIYA,
     id: 2,
     at: "2026-12-01T10:00:00Z",
     description: "Called about pricing",

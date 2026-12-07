@@ -4,6 +4,8 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, case, delete, func, select, update
 
 from backend.app import clock, rules
+from backend.app.auth import CurrentUser
+from backend.app.authors import added_by, changed_by, record_authors
 from backend.app.db import Conn, contacts, deals, insert_row, organizations
 from backend.app.routers.contacts import list_contacts
 from backend.app.routers.deals import list_deals
@@ -79,9 +81,16 @@ def get_organizations(conn: Conn) -> list[OrganizationOut]:
 
 
 @router.post("", status_code=201)
-def create_organization(body: OrganizationCreate, conn: Conn) -> OrganizationOut:
+def create_organization(body: OrganizationCreate, conn: Conn, user: CurrentUser) -> OrganizationOut:
     now = clock.now()
-    new_id = insert_row(conn, organizations, **body.model_dump(), created_at=now, updated_at=now)
+    new_id = insert_row(
+        conn,
+        organizations,
+        **body.model_dump(),
+        **added_by(user),
+        created_at=now,
+        updated_at=now,
+    )
     return _get_organization_out(conn, new_id)
 
 
@@ -90,6 +99,7 @@ def get_organization(organization_id: int, conn: Conn) -> OrganizationDetail:
     base = _get_organization_out(conn, organization_id)
     return OrganizationDetail(
         **base.model_dump(),
+        **record_authors(conn, organizations, organization_id),
         contacts=list_contacts(conn, contacts.c.organization_id == organization_id),
         deals=list_deals(conn, deals.c.organization_id == organization_id),
     )
@@ -97,13 +107,15 @@ def get_organization(organization_id: int, conn: Conn) -> OrganizationDetail:
 
 @router.patch("/{organization_id}")
 def update_organization(
-    organization_id: int, body: OrganizationUpdate, conn: Conn
+    organization_id: int, body: OrganizationUpdate, conn: Conn, user: CurrentUser
 ) -> OrganizationOut:
     _get_organization_out(conn, organization_id)
     data = body.model_dump(exclude_unset=True)
     if data:
         conn.execute(
-            update(organizations).where(organizations.c.id == organization_id).values(**data)
+            update(organizations)
+            .where(organizations.c.id == organization_id)
+            .values(**data, **changed_by(user))
         )
     return _get_organization_out(conn, organization_id)
 

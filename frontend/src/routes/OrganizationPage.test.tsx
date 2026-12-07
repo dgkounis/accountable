@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { OrganizationDetail, TimelineEntry } from "../api/types";
 import { fakeApi } from "../test/fakeApi";
-import { contact, deal, org } from "../test/factories";
+import { CHANGED, PRIYA, UNCHANGED, authors, contact, deal, org } from "../test/factories";
 import { renderWithProviders } from "../test/render";
 import { OrganizationPage } from "./OrganizationPage";
 
@@ -12,6 +12,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const lumen: OrganizationDetail = {
   ...org(1, "Lumen Retail Co.", "Retail"),
+  ...authors(),
   website: "https://lumen.example",
   notes: "Prefers email",
   open_value: 46_000,
@@ -27,6 +28,7 @@ const lumen: OrganizationDetail = {
 
 const note: TimelineEntry = {
   kind: "activity",
+  by: PRIYA,
   id: 11,
   at: "2026-12-02T10:00:00Z",
   description: "Sent the contract",
@@ -53,6 +55,23 @@ const loaded = (detail: OrganizationDetail, timeline: TimelineEntry[] = [note]) 
 });
 
 describe("OrganizationPage (D9)", () => {
+  it("says who added it and who last changed it, with short dates (R26)", () => {
+    fakeApi();
+    show("/organizations/1", loaded({ ...lumen, ...CHANGED }));
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByTestId("authors")).toHaveTextContent(
+      "Added by Priya Shah on 1 DecLast changed by Sam Lee on 2 Dec",
+    );
+  });
+
+  it("leaves out the second line while nobody has changed it since it was added", () => {
+    fakeApi();
+    show("/organizations/1", loaded({ ...lumen, ...UNCHANGED }));
+    const authors = screen.getByTestId("authors");
+    expect(authors).toHaveTextContent("Added by Priya Shah on 1 Dec");
+    expect(authors).not.toHaveTextContent("Last changed");
+  });
+
   it("shows the organization's details, contacts, deals and timeline", () => {
     fakeApi();
     show("/organizations/1", loaded(lumen));

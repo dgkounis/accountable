@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me_api_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meta": {
         parameters: {
             query?: never;
@@ -13,6 +30,23 @@ export interface paths {
         };
         /** Get Meta */
         get: operations["get_meta_api_meta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_search_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -446,6 +480,8 @@ export interface components {
         };
         /** ContactDetail */
         ContactDetail: {
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
             /** Id */
             id: number;
             /** Name */
@@ -587,6 +623,55 @@ export interface components {
             /** Activities */
             activities: number;
         };
+        /** DealDetail */
+        DealDetail: {
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+            /**
+             * Furthest Stage
+             * @enum {string}
+             */
+            furthest_stage: "new" | "qualified" | "proposal" | "negotiation" | "won";
+            /** Value */
+            value: number;
+            /** Probability */
+            probability: number;
+            /** Expected Revenue */
+            expected_revenue: number;
+            /** Close Date */
+            close_date: string | null;
+            /** Is Late */
+            is_late: boolean;
+            /** Position */
+            position: number;
+            /** Organization Id */
+            organization_id: number | null;
+            /** Organization Name */
+            organization_name: string | null;
+            /** Contact Id */
+            contact_id: number | null;
+            /** Contact Name */
+            contact_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** DealMove */
         DealMove: {
             /**
@@ -704,6 +789,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** Me */
+        Me: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string | null;
+        };
         /** Meta */
         Meta: {
             /**
@@ -750,6 +844,8 @@ export interface components {
         };
         /** OrganizationDetail */
         OrganizationDetail: {
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
             /** Id */
             id: number;
             /** Name */
@@ -828,6 +924,47 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SearchContact */
+        SearchContact: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Name */
+            organization_name: string | null;
+        };
+        /** SearchDeal */
+        SearchDeal: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "new" | "qualified" | "proposal" | "negotiation" | "won" | "lost";
+            /** Organization Name */
+            organization_name: string | null;
+        };
+        /** SearchOrganization */
+        SearchOrganization: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Industry */
+            industry: string | null;
+        };
+        /** SearchResults */
+        SearchResults: {
+            /** Organizations */
+            organizations: components["schemas"]["SearchOrganization"][];
+            /** Contacts */
+            contacts: components["schemas"]["SearchContact"][];
+            /** Deals */
+            deals: components["schemas"]["SearchDeal"][];
+        };
         /** StageChangeOut */
         StageChangeOut: {
             /** Id */
@@ -900,6 +1037,7 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            by: components["schemas"]["UserRef"];
             /** Description */
             description: string;
             /** Type */
@@ -914,6 +1052,13 @@ export interface components {
             to_stage?: ("new" | "qualified" | "proposal" | "negotiation" | "won" | "lost") | null;
             contact?: components["schemas"]["Ref"] | null;
             deal?: components["schemas"]["Ref"] | null;
+        };
+        /** UserRef */
+        UserRef: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -937,6 +1082,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_me_api_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
     get_meta_api_meta_get: {
         parameters: {
             query?: never;
@@ -953,6 +1118,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Meta"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1447,7 +1643,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DealOut"];
+                    "application/json": components["schemas"]["DealDetail"];
                 };
             };
             /** @description Validation Error */

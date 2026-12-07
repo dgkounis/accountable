@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { TimelineEntry } from "../api/types";
 import { renderWithProviders } from "../test/render";
 import { Timeline } from "./Timeline";
+import { PRIYA, SAM } from "../test/factories";
 
 const now = new Date(2026, 11, 3, 15, 0);
 const at = (day: number, hour: number) =>
@@ -12,6 +13,7 @@ const at = (day: number, hour: number) =>
 const entries: TimelineEntry[] = [
   {
     kind: "activity",
+    by: PRIYA,
     id: 1,
     at: at(28, 10),
     description: "Oldest note",
@@ -20,6 +22,7 @@ const entries: TimelineEntry[] = [
   },
   {
     kind: "activity",
+    by: PRIYA,
     id: 2,
     at: at(3, 9),
     description: "Call about pricing",
@@ -30,6 +33,7 @@ const entries: TimelineEntry[] = [
   },
   {
     kind: "stage_change",
+    by: PRIYA,
     id: 3,
     at: at(2, 16),
     description: "Moved from Proposal to Negotiation",
@@ -39,6 +43,7 @@ const entries: TimelineEntry[] = [
   },
   {
     kind: "activity",
+    by: PRIYA,
     id: 4,
     at: at(3, 11),
     description: "Sent the contract",
@@ -61,6 +66,20 @@ const texts = () =>
     .map((e) => within(e).getByText(/./, { selector: ".entry-text" }).textContent);
 
 describe("Timeline (R12, R17)", () => {
+  it("shows the time and who added each entry or made the move (R26)", () => {
+    renderWithProviders(
+      <Timeline
+        entries={[{ ...entries[3], by: SAM }, entries[2]]}
+        viewing={{ kind: "contact", id: 5 }}
+        today="2026-12-03"
+        now={now}
+      />,
+    );
+    const [contract, moved] = screen.getAllByTestId("timeline-entry");
+    expect(within(contract).getByText(/· Sam Lee/)).toHaveTextContent("11:00 · Sam Lee");
+    expect(within(moved).getByText(/· Priya Shah/)).toHaveTextContent("16:00 · Priya Shah");
+  });
+
   it("shows entries newest first under date headings", () => {
     setup();
     expect(texts()).toEqual([

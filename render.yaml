@@ -1,0 +1,24 @@
+# Render Blueprint: Accountable as one free web service (R30, D16).
+# FastAPI serves the built frontend and the API. Migrations run when it starts, and an empty
+# database gets the sample data. The Supabase settings are entered in Render's dashboard:
+# sync: false means Render asks for each value, and this file holds none.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Python comes from .python-version (3.12); the frontend build needs Node 24 or later.
+    # That Render's Python runtime has uv is a check on the first deploy (plan risk 11).
+    buildCommand: uv sync --frozen && npm ci && npm run build
+    startCommand: uv run uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    # Every API route needs a signed-in user, so the check asks for the built frontend's page.
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

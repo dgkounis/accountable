@@ -2,9 +2,9 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Deal, TimelineEntry } from "../api/types";
+import type { Deal, DealDetail, TimelineEntry } from "../api/types";
 import { fakeApi } from "../test/fakeApi";
-import { deal } from "../test/factories";
+import { CHANGED, PRIYA, UNCHANGED, authors, deal } from "../test/factories";
 import { renderWithProviders } from "../test/render";
 import { DealPage } from "./DealPage";
 
@@ -12,22 +12,26 @@ afterEach(() => vi.unstubAllGlobals());
 
 const META = { today: "2026-12-03", stages: [], statuses: [], activity_types: [] };
 
-const pos = deal(3, {
-  name: "POS integration",
-  stage: "proposal",
-  value: 46_000,
-  probability: 40,
-  expected_revenue: 18_400,
-  close_date: "2026-11-27",
-  is_late: true,
-  organization_id: 4,
-  organization_name: "Lumen Retail Co.",
-  contact_id: 7,
-  contact_name: "Jonas Weber",
-});
+const pos: DealDetail = {
+  ...authors(),
+  ...deal(3, {
+    name: "POS integration",
+    stage: "proposal",
+    value: 46_000,
+    probability: 40,
+    expected_revenue: 18_400,
+    close_date: "2026-11-27",
+    is_late: true,
+    organization_id: 4,
+    organization_name: "Lumen Retail Co.",
+    contact_id: 7,
+    contact_name: "Jonas Weber",
+  }),
+};
 
 const moved: TimelineEntry = {
   kind: "stage_change",
+  by: PRIYA,
   id: 21,
   at: "2026-11-20T10:00:00Z",
   description: "Moved from Qualified to Proposal",
@@ -51,6 +55,23 @@ const loaded = (detail: Deal, timeline: TimelineEntry[] = [moved]) => ({
 });
 
 describe("DealPage (D9)", () => {
+  it("says who added it and who last changed it, with short dates (R26)", () => {
+    fakeApi();
+    show("/deals/3", loaded({ ...pos, ...CHANGED }));
+    const details = screen.getByRole("region", { name: "Deal details" });
+    expect(within(details).getByTestId("authors")).toHaveTextContent(
+      "Added by Priya Shah on 1 DecLast changed by Sam Lee on 2 Dec",
+    );
+  });
+
+  it("leaves out the second line while nobody has changed it since it was added", () => {
+    fakeApi();
+    show("/deals/3", loaded({ ...pos, ...UNCHANGED }));
+    const authors = screen.getByTestId("authors");
+    expect(authors).toHaveTextContent("Added by Priya Shah on 1 Dec");
+    expect(authors).not.toHaveTextContent("Last changed");
+  });
+
   it("shows the deal's figures, late banner, links and timeline", () => {
     fakeApi();
     show("/deals/3", loaded(pos));

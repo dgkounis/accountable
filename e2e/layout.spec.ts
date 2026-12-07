@@ -148,3 +148,80 @@ test.describe("resizing the window", () => {
     await expectFitsWindow(page, "organizations at 800 px");
   });
 });
+
+/** Every width where the top bar changes, and either side of each change (D5). */
+const TOP_BAR_WIDTHS = [1920, 1440, 1360, 1359, 1280, 1279, 1200, 1024, 1023, 900, 768];
+
+/** Where each part of the top bar sits, and whether the tabs are cut off. */
+function measureTopBar(page: Page) {
+  return page.evaluate(() => {
+    const box = (selector: string) => {
+      const r = document.querySelector(selector)!.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    };
+    const tabs = document.querySelector<HTMLElement>(".tabs")!;
+    return {
+      tabs: box(".tabs"),
+      tabsCutOff: tabs.scrollWidth > tabs.clientWidth + 1,
+      lastTab: box(".tabs .tab:last-child"),
+      search: box(".search-box"),
+      newDeal: box(".topbar-actions .btn.primary"),
+      menu: box(".user-button"),
+    };
+  });
+}
+
+test.describe("the top bar at any width (D5, D15)", () => {
+  test("the tabs, search box, New deal and user menu never overlap or get cut off", async ({
+    page,
+  }) => {
+    await open(page, "/");
+    for (const width of TOP_BAR_WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      const bar = await measureTopBar(page);
+      const at = `at ${width} px`;
+      expect(bar.tabsCutOff, `${at}: the tabs are cut off`).toBe(false);
+      expect(
+        bar.lastTab.right,
+        `${at}: the last tab runs under the search box`,
+      ).toBeLessThanOrEqual(bar.search.left);
+      expect(bar.search.right, `${at}: the search box runs under New deal`).toBeLessThanOrEqual(
+        bar.newDeal.left,
+      );
+      expect(bar.newDeal.right, `${at}: New deal runs under the menu`).toBeLessThanOrEqual(
+        bar.menu.left,
+      );
+      await expectFitsWindow(page, `the dashboard ${at}`);
+    }
+  });
+
+  test("the tabs keep their names from 1280 px up", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, "/");
+    const nav = page.getByRole("navigation", { name: "Sections" });
+    expect((await nav.getByText("Organizations").boundingBox())!.width).toBeGreaterThan(40);
+  });
+
+  test("the search results stay inside the window, however narrow", async ({ page }) => {
+    await open(page, "/");
+    const box = page.getByRole("combobox", { name: "Search organizations, contacts and deals" });
+    const panel = page.getByRole("listbox", { name: "Search results" });
+    for (const width of [1920, 1280, 1024, 800, 768]) {
+      await page.setViewportSize({ width, height: 900 });
+      await box.fill("an");
+      await expect(panel.getByRole("option").first()).toBeVisible();
+      const r = (await panel.boundingBox())!;
+      expect(r.x, `at ${width} px: the panel starts off the window`).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.width, `at ${width} px: the panel runs off the window`).toBeLessThanOrEqual(
+        width,
+      );
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+        `at ${width} px: the page scrolls sideways`,
+      ).toBe(false);
+      await box.fill("");
+    }
+  });
+});

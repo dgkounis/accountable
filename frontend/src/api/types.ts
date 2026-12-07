@@ -19,6 +19,7 @@ export type ContactCreate = S["ContactCreate"];
 export type ContactDeleteImpact = S["ContactDeleteImpact"];
 
 export type Deal = S["DealOut"];
+export type DealDetail = S["DealDetail"];
 export type DealCreate = S["DealCreate"];
 export type DealUpdate = S["DealUpdate"];
 export type DealMove = S["DealMove"];
@@ -31,6 +32,13 @@ export type StageChangeUpdate = S["StageChangeUpdate"];
 
 export type TimelineEntry = S["TimelineEntry"];
 export type Ref = S["Ref"];
+export type UserRef = S["UserRef"];
+export type Me = S["Me"];
+
+export type SearchResults = S["SearchResults"];
+export type SearchOrganization = S["SearchOrganization"];
+export type SearchContact = S["SearchContact"];
+export type SearchDeal = S["SearchDeal"];
 
 export type Dashboard = S["Dashboard"];
 export type FollowUp = S["FollowUp"];

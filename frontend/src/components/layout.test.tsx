@@ -130,11 +130,20 @@ describe("the top bar (R13, D5)", () => {
     expect(lastLocation).toBe("/pipeline");
   });
 
-  it("has the dark mode toggle beside New deal, on every page (R24)", () => {
+  it("has the sections, the search box, New deal, then the user menu, on every page (R13)", async () => {
+    fakeApi({ "GET /me": { body: { id: "user-priya", name: "Priya Shah", email: null } } });
     renderWithProviders(<TopBar />, { url: "/contacts/3" });
     const bar = screen.getByRole("banner");
-    expect(within(bar).getByRole("button", { name: "Dark mode" })).toBeInTheDocument();
-    expect(within(bar).getByRole("button", { name: "New deal" })).toBeInTheDocument();
+    const order = [
+      within(bar).getByRole("navigation", { name: "Sections" }),
+      within(bar).getByRole("combobox", { name: "Search organizations, contacts and deals" }),
+      within(bar).getByRole("button", { name: "New deal" }),
+      await within(bar).findByRole("button", { name: "Account menu for Priya Shah" }),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    }
+    expect(within(bar).queryByRole("button", { name: "Dark mode" })).toBeNull();
     expect(within(bar).getAllByRole("link")).toHaveLength(6);
   });
 

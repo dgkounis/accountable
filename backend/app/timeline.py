@@ -1,13 +1,13 @@
 """Deal, contact and organization timelines (R12), and recent activity (R19).
 
 Always newest first. Each entry carries the contact or deal it belongs to, so the page
-can say so when it isn't the record being viewed.
+can say so when it isn't the record being viewed, and who added it or made the move (R26).
 """
 
 from sqlalchemy import ColumnElement, Connection, false, or_, select
 
-from backend.app.db import activities, contacts, deals, stage_changes
-from backend.app.schemas import Ref, TimelineEntry
+from backend.app.db import activities, contacts, deals, stage_changes, users
+from backend.app.schemas import Ref, TimelineEntry, UserRef
 
 
 def _activity_entries(
@@ -18,7 +18,9 @@ def _activity_entries(
             activities,
             contacts.c.name.label("contact_name"),
             deals.c.name.label("deal_name"),
+            users.c.name.label("by_name"),
         )
+        .join(users, activities.c.created_by == users.c.id)
         .outerjoin(contacts, activities.c.contact_id == contacts.c.id)
         .outerjoin(deals, activities.c.deal_id == deals.c.id)
         .where(where)
@@ -31,6 +33,7 @@ def _activity_entries(
             kind="activity",
             id=row.id,
             at=row.occurred_at,
+            by=UserRef(id=row.created_by, name=row.by_name),
             description=row.description,
             type=row.type,
             follow_up_date=row.follow_up_date,
@@ -46,8 +49,9 @@ def _stage_change_entries(
     conn: Connection, where: ColumnElement[bool], limit: int | None = None
 ) -> list[TimelineEntry]:
     stmt = (
-        select(stage_changes, deals.c.name.label("deal_name"))
+        select(stage_changes, deals.c.name.label("deal_name"), users.c.name.label("by_name"))
         .join(deals, stage_changes.c.deal_id == deals.c.id)
+        .join(users, stage_changes.c.changed_by == users.c.id)
         .where(where)
         .order_by(stage_changes.c.changed_at.desc(), stage_changes.c.id.desc())
     )
@@ -58,6 +62,7 @@ def _stage_change_entries(
             kind="stage_change",
             id=row.id,
             at=row.changed_at,
+            by=UserRef(id=row.changed_by, name=row.by_name),
             description=row.description,
             from_stage=row.from_stage,
             to_stage=row.to_stage,

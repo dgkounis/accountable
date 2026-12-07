@@ -9,7 +9,7 @@ from datetime import date
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 from backend.app.rules import FunnelStage, Stage
 
@@ -92,13 +92,40 @@ Dollars = Annotated[int, Field(ge=0, le=MAX_VALUE)]
 Probability = Annotated[int, Field(ge=0, le=100)]
 
 
+# Who did something comes from the sign-in token, never from the request (R26).
+AUTHOR_FIELDS = frozenset({"created_by", "updated_by", "changed_by", "by"})
+
+
 class InModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _ignore_authors(cls, data):
+        if isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in AUTHOR_FIELDS}
+        return data
 
 
 class Ref(BaseModel):
     id: int
     name: str
+
+
+class UserRef(BaseModel):
+    id: str
+    name: str
+
+
+class Authors(BaseModel):
+    created_by: UserRef
+    updated_by: UserRef
+
+
+class Me(BaseModel):
+    id: str
+    name: str
+    email: str | None
 
 
 # Organizations (R1)
@@ -228,12 +255,16 @@ class DealDeleteImpact(BaseModel):
     activities: int
 
 
-class OrganizationDetail(OrganizationOut):
+class DealDetail(DealOut, Authors):
+    pass
+
+
+class OrganizationDetail(OrganizationOut, Authors):
     contacts: list[ContactOut]
     deals: list[DealOut]
 
 
-class ContactDetail(ContactOut):
+class ContactDetail(ContactOut, Authors):
     deals: list[DealOut]
 
 
@@ -299,6 +330,7 @@ class TimelineEntry(BaseModel):
     kind: Literal["activity", "stage_change"]
     id: int
     at: AwareDatetime
+    by: UserRef
     description: str
     type: ActivityType | None = None
     follow_up_date: date | None = None
@@ -307,6 +339,34 @@ class TimelineEntry(BaseModel):
     to_stage: Stage | None = None
     contact: Ref | None = None
     deal: Ref | None = None
+
+
+# Search (R29, D15)
+
+
+class SearchOrganization(BaseModel):
+    id: int
+    name: str
+    industry: str | None
+
+
+class SearchContact(BaseModel):
+    id: int
+    name: str
+    organization_name: str | None
+
+
+class SearchDeal(BaseModel):
+    id: int
+    name: str
+    stage: Stage
+    organization_name: str | None
+
+
+class SearchResults(BaseModel):
+    organizations: list[SearchOrganization]
+    contacts: list[SearchContact]
+    deals: list[SearchDeal]
 
 
 # Meta

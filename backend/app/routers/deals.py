@@ -9,6 +9,8 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import ColumnElement, Connection, delete, func, insert, select, update
 
 from backend.app import clock, rules
+from backend.app.auth import CurrentUser, User
+from backend.app.authors import added_by, changed_by, record_authors
 from backend.app.db import (
     Conn,
     activities,
@@ -21,6 +23,7 @@ from backend.app.db import (
 from backend.app.schemas import (
     DealCreate,
     DealDeleteImpact,
+    DealDetail,
     DealMove,
     DealOut,
     DealUpdate,
@@ -112,7 +115,7 @@ def _write_positions(conn: Connection, ids: list[int]) -> None:
 
 
 def _record_stage_change(
-    conn: Connection, deal_id: int, from_stage: str | None, to_stage: str
+    conn: Connection, user: User, deal_id: int, from_stage: str | None, to_stage: str
 ) -> None:
     conn.execute(
         insert(stage_changes).values(
@@ -121,12 +124,14 @@ def _record_stage_change(
             to_stage=to_stage,
             description=rules.stage_change_description(from_stage, to_stage),
             changed_at=clock.now(),
+            changed_by=user.id,
         )
     )
 
 
 def _change_stage(
     conn: Connection,
+    user: User,
     *,
     deal_id: int,
     from_stage: str | None,
@@ -156,7 +161,7 @@ def _change_stage(
     if from_stage is not None:
         _write_positions(conn, rules.remove_from_column(_column_ids(conn, from_stage), deal_id))
     _write_positions(conn, rules.place_in_column(_column_ids(conn, to_stage), deal_id, index))
-    _record_stage_change(conn, deal_id, from_stage, to_stage)
+    _record_stage_change(conn, user, deal_id, from_stage, to_stage)
     return {
         "stage": to_stage,
         "probability": outcome.probability,
@@ -171,7 +176,7 @@ def get_deals(conn: Conn) -> list[DealOut]:
 
 
 @router.post("", status_code=201)
-def create_deal(body: DealCreate, conn: Conn) -> DealOut:
+def create_deal(body: DealCreate, conn: Conn, user: CurrentUser) -> DealOut:
     _check_links(conn, body.model_dump())
     if body.stage in rules.CLOSED_STAGES and body.close_date is None:
         raise field_error("close_date", "Enter a close date for a won or lost deal")
@@ -192,9 +197,11 @@ def create_deal(body: DealCreate, conn: Conn) -> DealOut:
         position=0,
         created_at=now,
         updated_at=now,
+        **added_by(user),
     )
     values = _change_stage(
         conn,
+        user,
         deal_id=deal_id,
         from_stage=None,
         to_stage=body.stage,
@@ -205,17 +212,19 @@ def create_deal(body: DealCreate, conn: Conn) -> DealOut:
         close_date_set_by_hand=body.close_date is not None,
         index=0,  # a new deal goes to the top of its column
     )
-    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+    # Keep updated_at equal to created_at: nobody has changed the new deal yet (D9).
+    conn.execute(update(deals).where(deals.c.id == deal_id).values(**values, updated_at=now))
     return _get_deal_out(conn, deal_id)
 
 
 @router.get("/{deal_id}")
-def get_deal(deal_id: int, conn: Conn) -> DealOut:
-    return _get_deal_out(conn, deal_id)
+def get_deal(deal_id: int, conn: Conn) -> DealDetail:
+    base = _get_deal_out(conn, deal_id)
+    return DealDetail(**base.model_dump(), **record_authors(conn, deals, deal_id))
 
 
 @router.patch("/{deal_id}")
-def update_deal(deal_id: int, body: DealUpdate, conn: Conn) -> DealOut:
+def update_deal(deal_id: int, body: DealUpdate, conn: Conn, user: CurrentUser) -> DealOut:
     current = _get_deal_row(conn, deal_id)
     data = body.model_dump(exclude_unset=True)
     _check_links(conn, data)
@@ -232,6 +241,7 @@ def update_deal(deal_id: int, body: DealUpdate, conn: Conn) -> DealOut:
         data.update(
             _change_stage(
                 conn,
+                user,
                 deal_id=deal_id,
                 from_stage=current.stage,
                 to_stage=new_stage,
@@ -246,22 +256,27 @@ def update_deal(deal_id: int, body: DealUpdate, conn: Conn) -> DealOut:
             )
         )
     if data:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**data))
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**data, **changed_by(user)))
     return _get_deal_out(conn, deal_id)
 
 
 @router.post("/{deal_id}/move")
-def move_deal(deal_id: int, body: DealMove, conn: Conn) -> DealOut:
+def move_deal(deal_id: int, body: DealMove, conn: Conn, user: CurrentUser) -> DealOut:
     """Put the deal at `index` in `stage` (0 is the top), applying R7 if the stage changed."""
     current = _get_deal_row(conn, deal_id)
     if body.stage == current.stage:
         _write_positions(
             conn, rules.place_in_column(_column_ids(conn, body.stage), deal_id, body.index)
         )
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(updated_at=clock.now()))
+        conn.execute(
+            update(deals)
+            .where(deals.c.id == deal_id)
+            .values(updated_at=clock.now(), **changed_by(user))
+        )
     else:
         values = _change_stage(
             conn,
+            user,
             deal_id=deal_id,
             from_stage=current.stage,
             to_stage=body.stage,
@@ -272,7 +287,9 @@ def move_deal(deal_id: int, body: DealMove, conn: Conn) -> DealOut:
             close_date_set_by_hand=False,
             index=body.index,
         )
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
+        conn.execute(
+            update(deals).where(deals.c.id == deal_id).values(**values, **changed_by(user))
+        )
     return _get_deal_out(conn, deal_id)
 
 

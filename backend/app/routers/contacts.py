@@ -4,6 +4,8 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import ColumnElement, Connection, delete, func, select, update
 
 from backend.app import clock
+from backend.app.auth import CurrentUser
+from backend.app.authors import added_by, changed_by, record_authors
 from backend.app.db import Conn, activities, contacts, deals, insert_row, organizations
 from backend.app.routers.deals import list_deals
 from backend.app.schemas import (
@@ -67,11 +69,11 @@ def get_contacts(conn: Conn) -> list[ContactOut]:
 
 
 @router.post("", status_code=201)
-def create_contact(body: ContactCreate, conn: Conn) -> ContactOut:
+def create_contact(body: ContactCreate, conn: Conn, user: CurrentUser) -> ContactOut:
     data = body.model_dump()
     _check_organization(conn, data)
     now = clock.now()
-    new_id = insert_row(conn, contacts, **data, created_at=now, updated_at=now)
+    new_id = insert_row(conn, contacts, **data, **added_by(user), created_at=now, updated_at=now)
     return _get_contact_out(conn, new_id)
 
 
@@ -79,17 +81,23 @@ def create_contact(body: ContactCreate, conn: Conn) -> ContactOut:
 def get_contact(contact_id: int, conn: Conn) -> ContactDetail:
     base = _get_contact_out(conn, contact_id)
     return ContactDetail(
-        **base.model_dump(), deals=list_deals(conn, deals.c.contact_id == contact_id)
+        **base.model_dump(),
+        **record_authors(conn, contacts, contact_id),
+        deals=list_deals(conn, deals.c.contact_id == contact_id),
     )
 
 
 @router.patch("/{contact_id}")
-def update_contact(contact_id: int, body: ContactUpdate, conn: Conn) -> ContactOut:
+def update_contact(
+    contact_id: int, body: ContactUpdate, conn: Conn, user: CurrentUser
+) -> ContactOut:
     _get_contact_out(conn, contact_id)
     data = body.model_dump(exclude_unset=True)
     _check_organization(conn, data)
     if data:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**data))
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**data, **changed_by(user))
+        )
     return _get_contact_out(conn, contact_id)
 
 

@@ -1,6 +1,7 @@
 """Edit and delete stage-change entries (R5, concern 4).
 
-Only the wording and the time can change. Editing or deleting an entry never changes the deal.
+Only the wording and the time can change. Editing or deleting an entry never changes the deal,
+and editing one keeps `changed_by`, because it records who made the move (D2).
 """
 
 from fastapi import APIRouter, HTTPException, Response

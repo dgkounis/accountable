@@ -3,8 +3,10 @@ import { ChevronLeft, Pencil, Trash2 } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import { ApiError } from "../api/client";
-import type { TimelineEntry } from "../api/types";
+import type { TimelineEntry, UserRef } from "../api/types";
+import { shortDate } from "../lib/format";
 import { NotFound } from "../routes/NotFound";
+import "../styles/authors.css";
 import { Empty, LoadError, Loading } from "./States";
 import { Timeline, type Viewing } from "./Timeline";
 
@@ -60,6 +62,33 @@ export function Details({ items }: { items: [string, ReactNode][] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+interface Authored {
+  created_by: UserRef;
+  updated_by: UserRef;
+  created_at: string;
+  updated_at: string;
+}
+
+/**
+ * Who added the record and who last changed it, at the bottom of its details panel (D9, R26).
+ * The second line is left out while nobody has changed it since it was added.
+ */
+export function Authors({ record, today }: { record: Authored; today: string }) {
+  const changed = Date.parse(record.updated_at) !== Date.parse(record.created_at);
+  return (
+    <div className="authors" data-testid="authors">
+      <p>
+        Added by {record.created_by.name} on {shortDate(record.created_at, today)}
+      </p>
+      {changed && (
+        <p>
+          Last changed by {record.updated_by.name} on {shortDate(record.updated_at, today)}
+        </p>
+      )}
+    </div>
   );
 }
 

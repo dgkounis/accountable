@@ -1,4 +1,4 @@
-import { apiGet } from "./api";
+import { apiGet, apiSend } from "./api";
 import { expect, test } from "./fixtures";
 
 const table = (page: import("@playwright/test").Page) =>
@@ -92,10 +92,8 @@ test.describe("organizations table (criteria 2, 3)", () => {
 
   test("sort by heading in both directions and page through", async ({ page }) => {
     for (let i = 1; i <= 12; i++) {
-      await fetch(`http://127.0.0.1:8100/api/organizations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: `Zz Paging Co ${String(i).padStart(2, "0")}` }),
+      await apiSend("POST", "/organizations", {
+        name: `Zz Paging Co ${String(i).padStart(2, "0")}`,
       });
     }
     const total = (await apiGet<unknown[]>("/organizations")).length;

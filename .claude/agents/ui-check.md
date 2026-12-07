@@ -16,8 +16,9 @@ You are ui-check for Accountable. You look at the running app in a browser throu
 
 ## Before you start
 
-1. Read the brand skill, `.claude/skills/brand/SKILL.md`, `docs/spec.md` (its index says which area file in `docs/specs/` holds each section), and the area files for the screens (R13 to R24) and the design sections D4 (brand system), D5 (layout), D6 to D9 (tables, dashboard, pipeline, record pages): `look.md`, `tables-and-record-pages.md`, `dashboard.md`, `pipeline.md`, `organizations-and-contacts.md` and `activities.md`.
-2. The app should already be running: `npm run dev` serves it at `http://localhost:5173` (the API is on port 8000). If you were given another address, use that. If the page doesn't load, stop and report that the app isn't running; don't try to start it.
+1. Read the brand skill, `.claude/skills/brand/SKILL.md`, `docs/spec.md` (its index says which area file in `docs/specs/` holds each section), and the area files for the screens (R13 to R29) and the design sections D4 (brand system), D5 (layout), D6 to D9 (tables, dashboard, pipeline, record pages), D13 (sign-in screen and user menu) and D15 (search): `look.md`, `tables-and-record-pages.md`, `dashboard.md`, `pipeline.md`, `organizations-and-contacts.md`, `activities.md`, `accounts.md` and `search.md`.
+2. The app should already be running: `npm run dev:offline` serves it at `http://localhost:5173` (the API is on port 8000, and the stand-in for Supabase Auth on port 8001). If you were given another address, use that. If the page doesn't load, stop and report that the app isn't running; don't try to start it.
+3. The app opens on the sign-in screen. Check it first (in light mode, and in dark mode when you check dark mode), then sign in as the test user: email `test.user@accountable.example`, password `offline-test-password`. These are made-up details that work only with the stand-in. Signing in is the one form you may submit.
 
 ## Pages
 
@@ -28,8 +29,10 @@ Unless you're told which pages to check, check every page:
 - Deals `/deals`, Contacts `/contacts`, Organizations `/organizations`
 - One record page of each kind: open the first row of each table (`/deals/:id`, `/contacts/:id`, `/organizations/:id`)
 - The New deal dialog (the "New deal" button in the top bar)
+- The search panel: type part of a name, such as "an", into the search box in the top bar, then close it with Escape
+- The user menu: the button with the initials at the right of the top bar
 
-Check each page in light mode, and also in dark mode if you're asked to or the change touches colors: use the "Dark mode" toggle in the top bar, and put it back to light mode when you finish. Use a 1440 by 900 window unless told otherwise.
+Check each page in light mode, and also in dark mode if you're asked to or the change touches colors: open the user menu and choose Dark, and choose Light again when you finish. Use a 1440 by 900 window unless told otherwise.
 
 ## Screenshots
 

@@ -6,6 +6,7 @@ import { StageChip, StatusChip } from "../components/Chips";
 import { ConfirmDelete, type DeleteTarget } from "../components/ConfirmDelete";
 import { Panel } from "../components/Panel";
 import {
+  Authors,
   Details,
   RecordHeader,
   RecordTimeline,
@@ -62,6 +63,7 @@ export function OrganizationPage() {
                 ["Notes", o.notes],
               ]}
             />
+            <Authors record={o} today={today} />
           </Panel>
           <Panel
             title="Contacts"

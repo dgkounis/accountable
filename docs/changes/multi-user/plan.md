@@ -33,6 +33,7 @@ The files are grouped into parts. Each file belongs to exactly one part, so each
 | `backend/app/schemas.py` | `UserRef {id, name}`, `Me {id, name, email}`, `created_by` and `updated_by` on the record details, `by` on timeline entries, and (phase 2) the search results |
 | `backend/app/timeline.py` | Each entry's `by`, joined from `users` |
 | `backend/app/routers/organizations.py`, `contacts.py`, `deals.py`, `activities.py`, `stage_changes.py` | Each write sets the author columns from `CurrentUser` (D2): a create sets `created_by` and `updated_by`, an edit or a move sets `updated_by`, a stage change sets `changed_by`, and editing a stage-change entry leaves `changed_by` alone. Each `GET` of one record returns `created_by` and `updated_by` |
+| `backend/app/authors.py` | New: `added_by(user)` and `changed_by(user)`, the author columns for a write, and `record_authors(conn, table, id)`, the `created_by` and `updated_by` a record's `GET` returns, so the routers share one way of doing both |
 | `backend/app/routers/me.py` | New: `GET /api/me` |
 | `backend/app/routers/search.py` | New, phase 2: `GET /api/search` (D15) |
 | `backend/tests/conftest.py` | One EC signing key for the session, a `make_token` helper, a signed-in `client` by default (so the existing tests keep working unchanged), an `anon_client`, a client for a second user, and the fixed clock patching the server's date instead of `today`, so `X-Local-Date` is real in every test. The environment's `DATABASE_URL` and `SUPABASE_URL` are cleared for every test |
@@ -52,10 +53,10 @@ The files are grouped into parts. Each file belongs to exactly one part, so each
 | `frontend/src/api/hooks.ts` | `useMe()` |
 | `frontend/src/api/types.ts` | `Me` and `UserRef` |
 | `frontend/src/components/SignIn.tsx`, `frontend/src/styles/sign-in.css` | New. The sign-in screen (D13) |
-| `frontend/src/App.tsx` | Shows the sign-in screen at the page's own URL while signed out, the app once signed in, and clears the query cache on signing out |
+| `frontend/src/App.tsx` | Shows the sign-in screen at the page's own URL while signed out, the app once signed in, and clears the query cache on signing out. `App` takes an optional query client, so each test can give it a fresh one |
 | `frontend/src/components/TopBar.tsx` | Phase 2 adds the search box; phase 3 swaps the dark mode button for the user menu (D5) |
 | `frontend/src/styles/global.css` | Top bar spacing for the search box and the menu button; phase 3 deletes the `.theme-toggle` rules |
-| `frontend/src/test/fakeApi.ts`, `render.tsx`, `setup.ts` | `fakeApi` records each request's headers; the auth module is stubbed so no test reaches a Supabase client |
+| `frontend/src/test/fakeApi.ts`, `render.tsx`, `setup.ts`, `fakeAuth.ts` (new) | `fakeApi` records each request's headers; `setup.ts` swaps the auth module for `fakeAuth.ts`, a stand-in signed in by default that tests can sign out, so no test reaches a Supabase client |
 | `frontend/src/lib/auth.test.ts`, `frontend/src/components/SignIn.test.tsx` | New |
 | `frontend/src/App.test.tsx`, `frontend/src/api/client.test.ts`, `frontend/src/api/hooks.test.tsx`, `frontend/src/components/layout.test.tsx` | Updated |
 | `e2e/sign-in.spec.ts` | New |
@@ -100,7 +101,7 @@ The files are grouped into parts. Each file belongs to exactly one part, so each
 | `e2e/env.ts` | The stand-in's port (8101), the test user's email, password and name, and `DATABASE_URL` in place of `ACCOUNTABLE_DATABASE_URL` |
 | `e2e/tsconfig.json` | `allowImportingTsExtensions`, so `fake-auth.ts` can import `./env.ts` when Node runs it directly |
 | `e2e/playwright.config.ts` | Starts the stand-in too; points the backend and Vite at it; a `setup` project that signs in once and saves the session, which every other test reuses |
-| `e2e/auth.setup.ts` | New. Signs in as the test user through the sign-in screen |
+| `e2e/auth.setup.ts`, `e2e/signIn.ts` | New. Signs in as the test user through the sign-in screen; `signIn.ts` is the helper it shares with the sign-in and theme specs |
 | `e2e/fixtures.ts`, `e2e/api.ts` | The new setting name; `api.ts` gets a token from the stand-in and sends it |
 | `e2e/startup.spec.ts`, `e2e/reset.spec.ts` and any other existing spec that breaks | Only what signing in changes |
 | `scripts/run.mjs` | New. Loads `.env` when there is one (values already in the environment win), then runs a command or, for `dev` and `dev:offline`, starts the processes through `concurrently`'s API. `dev` stops with a message naming `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` if either is missing, suggesting `npm run dev:offline`. `dev:offline` sets the SQLite database and the stand-in's address itself, whatever `.env` says, and starts the stand-in on port 8001 |
@@ -250,3 +251,18 @@ The tests run their own backend, frontend and stand-in for Supabase Auth on a te
 6. `npm run build` and `npm start` on this computer, signed in against Supabase: every page, a refresh on a record's URL, and `/` answering (success criterion 6).
 7. Deploy to Render: the build finds Node, the health check passes the host check, signing in works at the onrender.com address, and the first request after it sleeps still works.
 8. The `ui-check` agent, signed in through `npm run dev:offline`, on every page in light and dark, plus the sign-in screen, the search panel and the user menu.
+
+## As built
+
+Where the build differs from the plan above, or adds to it:
+
+- `backend/app/authors.py` (Part B) holds the author columns for writes and the `created_by` and `updated_by` for reads, so the five routers share them.
+- A new deal's `updated_at` equals its `created_at`, so a record page shows no "Last changed by" line for a deal nobody has edited (D9). The follow-up write that sets its position used to move `updated_at` on.
+- `test_persistence.py` runs `seed.main()` in-process for the two seed tests that used a subprocess, which took about 2 seconds each (risk 9).
+- The frontend's search types come from the generated schema (`SearchResults` and friends in `api/types.ts`), and `api/search.ts` holds `useSearch`.
+- The search box is a `type="text"` combobox, so the tables' own search fields stay the page's only `searchbox`.
+- Signing out uses supabase-js's default, which ends every session of that user, as Supabase does; the stand-in does the same. So the end-to-end tests that sign out sign in with their own session first.
+- `e2e/organizations.spec.ts` adds its paging records through `apiSend`, which now sends a token.
+- `render.yaml` runs `uv sync --frozen && npm ci && npm run build`, assuming Render's Python runtime has uv, which is a check on the first deploy (risk 11).
+- The one-off "frame was detached" failure of a layout test, the first time Vite saw the user menu's new imports, is Vite re-bundling dependencies and reloading the page; it didn't come back on the next runs.
+- After the `ui-check` agent's run: the search box covered the section tabs from about 1300 px down to 1024 px, and the results panel ran off the window below about 1150 px. The top bar now tightens and narrows the search box to 220 px below 1360 px, shows only icons below 1280 px, and hides the wordmark below 1024 px; the panel is right-aligned under the box and never wider than the window (D5, D15). The search box has no spell check. `e2e/layout.spec.ts` now checks the top bar's parts never overlap or get cut off at each width where it changes, and the open panel stays in the window, which is what risk 12's check had missed.

@@ -1,5 +1,8 @@
 """Load many records through the running API, to try searching, sorting and paging at scale (plan risk 8).
 
+With `npm run dev:offline` running, it signs in as the test user at the stand-in for Supabase
+Auth (decision 16) and sends that token with every request (R21).
+
     uv run python -m backend.app.load_many            # 100 organizations, 1,000 contacts, 1,000 deals
     uv run python -m backend.app.load_many --count 200 --api http://127.0.0.1:8000
 
@@ -124,19 +127,40 @@ SERVICES = [
     "Training programme",
     "Cloud move",
 ]
+# The test user the stand-in knows: TEST_USER in e2e/env.ts.
+TEST_USER_EMAIL = "test.user@accountable.example"
+TEST_USER_PASSWORD = "offline-test-password"  # made up: it signs in only at the stand-in
+
 STAGES = ["new", "qualified", "proposal", "negotiation", "won", "lost"]
 STATUSES = ["lead", "qualified", "customer"]
 
 
-def post(api: str, path: str, body: dict) -> dict:
+def _post_json(url: str, body: dict, headers: dict[str, str] | None = None) -> dict:
     request = urllib.request.Request(
-        f"{api}/api{path}",
+        url,
         data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", **(headers or {})},
         method="POST",
     )
     with urllib.request.urlopen(request) as response:
         return json.loads(response.read())
+
+
+def sign_in(auth: str, email: str, password: str) -> str:
+    """An access token from the stand-in for Supabase Auth."""
+    session = _post_json(
+        f"{auth}/auth/v1/token?grant_type=password", {"email": email, "password": password}
+    )
+    return session["access_token"]
+
+
+class Api:
+    def __init__(self, base: str, token: str) -> None:
+        self.base = base
+        self.headers = {"Authorization": f"Bearer {token}"}
+
+    def post(self, path: str, body: dict) -> dict:
+        return _post_json(f"{self.base}/api{path}", body, self.headers)
 
 
 def main() -> None:
@@ -147,7 +171,13 @@ def main() -> None:
     parser.add_argument(
         "--api", default="http://127.0.0.1:8000", help="where the app's backend is running"
     )
+    parser.add_argument(
+        "--auth",
+        default="http://127.0.0.1:8001",
+        help="where npm run dev:offline's stand-in for Supabase Auth is running",
+    )
     args = parser.parse_args()
+    api = Api(args.api, sign_in(args.auth, TEST_USER_EMAIL, TEST_USER_PASSWORD))
     rng = random.Random(1000)
     today = date.today()
     started = time.perf_counter()
@@ -156,8 +186,7 @@ def main() -> None:
     for i in range(max(1, args.count // 10)):
         name = f"{rng.choice(WORDS)} {rng.choice(KINDS)} {i + 1}"
         slug = name.lower().replace(" ", "-")
-        org = post(
-            args.api,
+        org = api.post(
             "/organizations",
             {
                 "name": name,
@@ -170,8 +199,7 @@ def main() -> None:
     contact_ids = []
     for i in range(args.count):
         first, last = rng.choice(FIRST), rng.choice(LAST)
-        contact = post(
-            args.api,
+        contact = api.post(
             "/contacts",
             {
                 "name": f"{first} {last} {i + 1}",
@@ -186,8 +214,7 @@ def main() -> None:
         stage = rng.choice(STAGES)
         closed = stage in ("won", "lost")
         offset = -rng.randint(1, 300) if closed else rng.randint(-20, 150)
-        post(
-            args.api,
+        api.post(
             "/deals",
             {
                 "name": f"{rng.choice(SERVICES)} {i + 1}",

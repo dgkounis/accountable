@@ -23,11 +23,11 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
   - position renumbering after moves within a column and between columns
   - migrations building an empty database, and adding the author columns to a database that already has data (decision 14), and the saved OpenAPI description matching the backend
   - data surviving a restart, the sample data, and the Host check (R23)
-  - the token check (D14): every API route refusing with no token, an expired token, a token signed with another key, and a wrong audience or issuer, and accepting a good one
+  - the token check (D14): every API route refusing with no token, an expired token, a token signed with another key, a token signed with HS256, and a wrong audience or issuer, and accepting a good one; a token naming a new key reading the keys again, once; keys that can't be read giving 503
   - the user always taken from the token: a `created_by` or `by` sent in a request is ignored, and the `users` row is written when it's new or its name changes, and not otherwise
   - who added and last changed each organization, contact, deal and activity, and who made each stage change (R26)
   - names: the display name, or the email when there's none (decision 14)
-  - search (D15): part of a name in any case, letters with accents, `%` and `_` matching themselves, the limit of 6, sorting by name, and an empty `q`
+  - search (D15): part of a name in any case, letters with accents, `%`, `_` and `\` matching themselves, the limit of 6, sorting by name, spaces trimmed, and an empty `q`; on SQLite, `lower` changing letters with accents
   - "today" from `X-Local-Date`: late deals, follow-ups, the dashboard and the close date on Won following it, no header falling back to the server's date, and a bad date refused (decision 10)
   - the database URL: the SQLite default, turning a Supabase URL into the psycopg form, and `seed` refusing a Postgres URL without `--confirm-postgres`, without connecting to it (decision 15)
   - serving the built frontend: a file, `index.html` for an app path, and a JSON 404 for an unknown `/api` path (D16)
@@ -46,14 +46,15 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
   - the user menu: initials from a name, a one-word name and an email, the name and email shown, the theme choice and Sign out
   - the sign-in screen: its errors, and a 401 from the API bringing it back
   - every API request sending the access token and the local date
-  - the search box: grouping, the limit of 5 with its "Search all" link, the empty state, and the keyboard
+  - the search box: grouping, the matching part in semibold, the limit of 5 with its "Search all" link, the empty state, and the keyboard
+  - "Added by" and "Last changed by" on record pages, and who added each timeline and recent activity entry
 - **End to end (Playwright, Chrome)**:
   - The tests start their own backend (port 8100), frontend (port 5174) and stand-in for Supabase Auth (port 8101, decision 16) on a temporary SQLite database, so they never touch your data, never reach Supabase, and can run while `npm run dev` is running. They set every setting themselves, so what's in `.env` makes no difference. The database is reset before each test file.
   - The tests sign in as the test user through the sign-in screen once, and reuse that session.
   - Each test fails if anything is written to the browser console as an error, or if the page asks for anything outside localhost.
-  - The tests cover starting on the dashboard with sample data, adding, searching, sorting, editing and deleting in all three tables, the status filter, linked records on record pages, drag within and between columns surviving a refresh, the totals changing straight away, logging an activity and a follow-up and marking it done, the dashboard changing after a deal is won, the reset command, and every page from 1920 down to 768 px wide, including resizing a live page.
+  - The tests cover starting on the dashboard with sample data, adding, searching, sorting, editing and deleting in all three tables, the status filter, linked records on record pages, drag within and between columns surviving a refresh, the totals changing straight away, logging an activity and a follow-up and marking it done, the dashboard changing after a deal is won, the reset command, and every page from 1920 down to 768 px wide, including resizing a live page, the top bar's parts never overlapping or being cut off at each width where it changes, and the search results staying inside the window.
   - Signing in and out: signed out, every page shows the sign-in screen and every API route refuses; a wrong password is refused; signing in opens the page that was asked for; signing out comes back to the sign-in screen.
   - Who added it: a new record, activity and stage change show the test user's name, and the sample data shows "Sample data".
-  - Search: finding an organization, a contact and a deal by part of a name in another case, and opening one.
+  - Search: finding an organization, a contact and a deal by part of a name in another case, opening one with the mouse and one with the keyboard, and the "Search all" link opening the searched table.
   - The theme: a fresh browser opens in light mode; choosing Dark in the user menu switches the page and its dialogs to dark; System follows the device's setting (emulated by Playwright), including a change while the page is open; the choice survives moving between pages, a reload, and signing out and in.
 - Some things can only be checked by a person in a real browser, such as how each screen looks, or signing in against the real Supabase and the app on Render. Each change's plan lists the checks by hand it needs.

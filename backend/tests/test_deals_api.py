@@ -38,7 +38,8 @@ def test_r3_create_and_read(client):
     assert deal["close_date"] == "2026-12-22"
     assert deal["is_late"] is False
     assert deal["furthest_stage"] == "proposal"
-    assert client.get(f"/api/deals/{deal['id']}").json() == deal
+    read = client.get(f"/api/deals/{deal['id']}").json()
+    assert {k: v for k, v in read.items() if k not in ("created_by", "updated_by")} == deal
 
 
 def test_r3_probability_defaults_to_stage_and_can_be_set(client):

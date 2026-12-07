@@ -1,0 +1,8 @@
+/* Who added and last changed a record, at the bottom of its details panel (D9). */
+
+.authors {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}

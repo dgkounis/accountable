@@ -8,6 +8,7 @@ import { fakeApi, invalid } from "../test/fakeApi";
 import { renderWithProviders } from "../test/render";
 import { ActivityComposer } from "./ActivityComposer";
 import { Timeline } from "./Timeline";
+import { PRIYA } from "../test/factories";
 
 /** Type into a field in one go, which keeps the tests quick. */
 async function fill(label: string, text: string) {
@@ -99,6 +100,7 @@ describe("the Log activity box (R17, D9)", () => {
 
 const followUp: TimelineEntry = {
   kind: "activity",
+  by: PRIYA,
   id: 2,
   at: new Date(2026, 11, 3, 9, 0).toISOString(),
   description: "Call about pricing",

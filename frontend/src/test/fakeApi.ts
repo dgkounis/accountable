@@ -6,6 +6,7 @@ interface Call {
   method: string;
   path: string;
   body: unknown;
+  headers: Record<string, string>;
 }
 
 /**
@@ -17,7 +18,12 @@ export function fakeApi(routes: Record<string, Reply> = {}) {
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const path = url.replace(/^\/api/, "");
-    calls.push({ method, path, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+    calls.push({
+      method,
+      path,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+      headers: { ...(init?.headers as Record<string, string> | undefined) },
+    });
     const reply = routes[`${method} ${path}`];
     if (reply === undefined) return new Promise<Response>(() => {});
     if (reply === "network error") return Promise.reject(new TypeError("Failed to fetch"));

@@ -1,8 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { Toaster } from "sonner";
 import { NewDealProvider } from "./components/NewDeal";
+import { SignIn } from "./components/SignIn";
 import { TopBar } from "./components/TopBar";
+import { useSession } from "./lib/auth";
 import { useTheme } from "./lib/theme";
 import { ContactPage } from "./routes/ContactPage";
 import { Contacts } from "./routes/Contacts";
@@ -46,19 +49,36 @@ function Shell() {
   );
 }
 
+/**
+ * The sign-in screen while signed out, at the page's own URL, so after signing in that page
+ * opens (R27). Signing out drops every record the page was holding.
+ */
+function SignInGate() {
+  const { status } = useSession();
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (status === "signed-out") queryClient.clear();
+  }, [status, queryClient]);
+  if (status === "loading") return null;
+  if (status === "signed-out") return <SignIn />;
+  return (
+    <NewDealProvider>
+      <Shell />
+    </NewDealProvider>
+  );
+}
+
 /** Toasts in Sonner's light or dark look. Only this re-renders when the mode changes. */
 function ThemedToaster() {
   const theme = useTheme();
   return <Toaster theme={theme} position="bottom-right" toastOptions={{ duration: 3500 }} />;
 }
 
-export default function App() {
+export default function App({ client = queryClient }: { client?: QueryClient }) {
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={client}>
       <BrowserRouter>
-        <NewDealProvider>
-          <Shell />
-        </NewDealProvider>
+        <SignInGate />
       </BrowserRouter>
       <ThemedToaster />
     </QueryClientProvider>

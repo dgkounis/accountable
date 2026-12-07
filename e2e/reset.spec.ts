@@ -13,7 +13,7 @@ test("npm run seed brings back the sample data (R21, criterion 2)", async ({ pag
 
   execSync("npm run seed", {
     cwd: REPO_ROOT,
-    env: { ...process.env, ACCOUNTABLE_DATABASE_URL: DATABASE_URL },
+    env: { ...process.env, DATABASE_URL },
     stdio: "pipe",
   });
 

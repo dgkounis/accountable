@@ -215,6 +215,8 @@ function RecentEntry({ entry }: { entry: TimelineEntry }) {
         <div className="recent-meta">
           {link && <Link to={link.to}>{link.name}</Link>}
           {link && " · "}
+          <span>{entry.by.name}</span>
+          {" · "}
           <span>{timeAgo(entry.at)}</span>
         </div>
       </div>

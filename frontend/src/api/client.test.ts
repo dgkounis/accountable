@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { localToday } from "../lib/format";
 import { fakeApi, invalid } from "../test/fakeApi";
+import { TEST_ACCESS_TOKEN, endSession, setSignedOut } from "../test/fakeAuth";
 import { ApiError, api, errorMessage } from "./client";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -20,8 +22,33 @@ describe("the API client", () => {
     const backend = fakeApi({ "POST /organizations": { body: { id: 1 } } });
     await api("POST", "/organizations", { name: "Acme" });
     expect(await backend.sent("POST", "/organizations")).toEqual({ name: "Acme" });
-    const init = vi.mocked(fetch).mock.calls[0][1];
-    expect(init?.headers).toEqual({ "Content-Type": "application/json" });
+    expect(backend.calls[0].headers["Content-Type"]).toBe("application/json");
+  });
+
+  it("sends the access token and the local date with every request (D14, decision 10)", async () => {
+    const backend = fakeApi({ "GET /meta": { body: {} }, "DELETE /deals/4": { status: 204 } });
+    await api("GET", "/meta");
+    await api("DELETE", "/deals/4");
+    for (const call of backend.calls) {
+      expect(call.headers).toEqual({
+        Authorization: `Bearer ${TEST_ACCESS_TOKEN}`,
+        "X-Local-Date": localToday(),
+      });
+    }
+  });
+
+  it("sends no token when nobody is signed in", async () => {
+    setSignedOut();
+    const backend = fakeApi({ "GET /meta": { body: {} } });
+    await api("GET", "/meta");
+    expect(backend.calls[0].headers.Authorization).toBeUndefined();
+  });
+
+  it("ends the session when the backend refuses the token (R27)", async () => {
+    fakeApi({ "GET /deals": { status: 401, body: { detail: "Sign in to continue" } } });
+    const error = await failure(api("GET", "/deals"));
+    expect(error.status).toBe(401);
+    expect(endSession).toHaveBeenCalledOnce();
   });
 
   it("gives nothing back for an empty reply", async () => {

@@ -61,6 +61,8 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
   - its signature, against Supabase's public signing keys, read from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` the first time they're needed, kept in memory, and read again when a token names a key it doesn't have
   - that it hasn't expired, that its audience is `authenticated` and that its issuer is `<SUPABASE_URL>/auth/v1`
   - Anything missing or wrong gets 401 `{"detail": "Sign in to continue"}`.
+  - Only ES256 and RS256 are accepted, with 5 seconds' leeway on expiry for clock drift.
+  - If the public signing keys can't be read (Supabase can't be reached, or `SUPABASE_URL` isn't set), the request gets 503, not 401, so a Supabase outage doesn't sign everyone out. The frontend shows its usual error for it.
 - The user is the token's `sub`. Their name is `user_metadata.display_name`, or `email` when that's empty (decision 14). The backend writes the `users` row (D2) when it's new or when the name or email in the token has changed, and doesn't write otherwise.
 - `GET /api/me` returns `{id, name, email}`, which the user menu shows.
 - The project's Supabase JWT signing keys must be asymmetric (Supabase's "JWT signing keys"), so the backend needs no secret to check a token.

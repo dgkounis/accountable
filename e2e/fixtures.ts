@@ -6,7 +6,7 @@ import { DATABASE_URL, REPO_ROOT } from "./env";
 export function resetDatabase(): void {
   execFileSync("uv", ["run", "python", "-m", "backend.app.seed"], {
     cwd: REPO_ROOT,
-    env: { ...process.env, ACCOUNTABLE_DATABASE_URL: DATABASE_URL },
+    env: { ...process.env, DATABASE_URL },
     stdio: "pipe",
   });
 }

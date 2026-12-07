@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Dashboard as DashboardData } from "../api/types";
 import { renderWithProviders } from "../test/render";
 import { countChange, Dashboard, revenueChange, summaryLine, winRateChange } from "./Dashboard";
+import { PRIYA, SAM } from "../test/factories";
 
 const months = Array.from({ length: 12 }, (_, i) => ({
   month: `2026-${String(i + 1).padStart(2, "0")}-01`,
@@ -146,6 +147,7 @@ describe("recent activity (D7)", () => {
         recent: [
           {
             kind: "stage_change",
+            by: PRIYA,
             id: 1,
             at: "2026-12-02T10:00:00Z",
             description: "Moved from Proposal to Won",
@@ -153,13 +155,20 @@ describe("recent activity (D7)", () => {
           },
           {
             kind: "activity",
+            by: SAM,
             id: 2,
             at: "2026-12-02T09:00:00Z",
             description: "Called about pricing",
             type: "call",
             contact: { id: 7, name: "Jonas Weber" },
           },
-          { kind: "activity", id: 3, at: "2026-12-01T09:00:00Z", description: "A loose note" },
+          {
+            kind: "activity",
+            id: 3,
+            at: "2026-12-01T09:00:00Z",
+            by: PRIYA,
+            description: "A loose note",
+          },
         ],
       }),
     );
@@ -174,6 +183,25 @@ describe("recent activity (D7)", () => {
       "/contacts/7",
     );
     expect(within(entries[2]).queryByRole("link")).toBeNull();
+  });
+
+  it("says who added each entry (R26)", () => {
+    show(
+      sample({
+        recent: [
+          {
+            kind: "activity",
+            by: SAM,
+            id: 2,
+            at: "2026-12-02T09:00:00Z",
+            description: "Called about pricing",
+            type: "call",
+            contact: { id: 7, name: "Jonas Weber" },
+          },
+        ],
+      }),
+    );
+    expect(screen.getByTestId("recent-entry")).toHaveTextContent(/Jonas Weber · Sam Lee · /);
   });
 
   it("says so when nothing has been logged", () => {

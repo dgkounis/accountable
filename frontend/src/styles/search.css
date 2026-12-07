@@ -1,0 +1,108 @@
+/* The search box in the top bar and its results panel (D15). Colors come from tokens.css only. */
+
+.search-box {
+  position: relative;
+  width: 280px;
+  flex: none;
+}
+
+.search-box > svg {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search-box .input {
+  padding-left: 36px;
+}
+
+/* Right-aligned under the box, so it never runs off the window's right edge; never wider than the
+   window either (D15) */
+.search-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  overflow: auto;
+  background: var(--panel);
+  border-radius: var(--radius-card);
+  padding: 6px;
+  z-index: 60;
+  box-shadow:
+    0 0 0 1px var(--float-ring),
+    0 24px 64px color-mix(in srgb, var(--shadow) 18%, transparent);
+}
+
+.search-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.search-option[aria-selected="true"] {
+  background: var(--page);
+}
+
+.search-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-name strong {
+  font-weight: 600;
+}
+
+.search-secondary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.search-option.all {
+  color: var(--cerulean-text);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.search-empty {
+  padding: 12px 10px;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 1359px) {
+  .search-box {
+    width: 220px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .search-box {
+    width: 180px;
+  }
+}

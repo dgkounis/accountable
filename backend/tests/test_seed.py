@@ -3,11 +3,21 @@
 from collections import Counter
 from datetime import timedelta
 
-from sqlalchemy import select
+import pytest
+from sqlalchemy import delete, select
 
 from backend.app import rules, seed
-from backend.app.db import activities, contacts, deals, organizations, stage_changes
-from backend.tests.conftest import TODAY
+from backend.app.db import (
+    SAMPLE_DATA_USER_ID,
+    activities,
+    contacts,
+    deals,
+    insert_row,
+    organizations,
+    stage_changes,
+    users,
+)
+from backend.tests.conftest import NOW, TODAY
 
 
 def load(engine):
@@ -144,3 +154,45 @@ def test_r22_same_output_twice(engine):
     first = strip(load(engine))
     second = strip(load(engine))
     assert first == second
+
+
+def test_decision_14_every_sample_row_is_by_sample_data(engine):
+    data = load(engine)
+    for table in ("organizations", "contacts", "deals", "activities"):
+        authors = {(row["created_by"], row["updated_by"]) for row in data[table]}
+        assert authors == {(SAMPLE_DATA_USER_ID, SAMPLE_DATA_USER_ID)}, table
+    assert {row["changed_by"] for row in data["stage_changes"]} == {SAMPLE_DATA_USER_ID}
+
+
+def test_r21_reset_keeps_the_users_and_brings_back_sample_data(engine):
+    with engine.begin() as conn:
+        insert_row(conn, users, id="user-1", name="Priya Shah", created_at=NOW, updated_at=NOW)
+        conn.execute(delete(users).where(users.c.id == SAMPLE_DATA_USER_ID))
+        seed.reset(conn)
+    with engine.connect() as conn:
+        names = dict(conn.execute(select(users.c.id, users.c.name)).all())
+    assert names == {"user-1": "Priya Shah", SAMPLE_DATA_USER_ID: "Sample data"}
+
+
+@pytest.mark.parametrize("scheme", ["postgres", "postgresql", "postgresql+psycopg"])
+def test_decision_15_seed_refuses_postgres_without_the_flag_and_never_connects(
+    monkeypatch, capsys, scheme
+):
+    monkeypatch.setenv("DATABASE_URL", f"{scheme}://user:pw@db.team.example:5432/postgres")
+
+    def no_engine(_url):
+        raise AssertionError("seed connected to Postgres")
+
+    monkeypatch.setattr(seed, "create_db_engine", no_engine)
+    with pytest.raises(SystemExit) as stopped:
+        seed.main([])
+    assert stopped.value.code == 1
+    message = capsys.readouterr().err
+    assert "db.team.example" in message
+    assert "--confirm-postgres" in message
+
+
+def test_decision_15_seed_goes_ahead_on_postgres_with_the_flag():
+    url = "postgresql+psycopg://user:pw@db.team.example/postgres"
+    assert seed.refusal(url, confirmed=True) is None
+    assert seed.refusal("sqlite:///data/accountable.db", confirmed=False) is None

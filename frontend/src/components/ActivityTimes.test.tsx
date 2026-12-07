@@ -6,6 +6,7 @@ import { ActivityForm } from "../forms/ActivityForm";
 import { renderWithProviders } from "../test/render";
 import { ActivityComposer } from "./ActivityComposer";
 import { StageChangeDialog } from "./StageChangeDialog";
+import { PRIYA } from "../test/factories";
 
 /** Answer each save with `{}` and capture what was sent; leave the reloads after it waiting. */
 function captureSaves() {
@@ -43,6 +44,7 @@ describe("activity times (R4, R17)", () => {
     const sent = captureSaves();
     const entry: TimelineEntry = {
       kind: "activity",
+      by: PRIYA,
       id: 3,
       at: "2026-12-01T10:00:30.500Z",
       description: "Old wording",
@@ -66,6 +68,7 @@ describe("activity times (R4, R17)", () => {
     const sent = captureSaves();
     const entry: TimelineEntry = {
       kind: "stage_change",
+      by: PRIYA,
       id: 4,
       at: "2026-12-01T10:00:30.500Z",
       description: "Moved from New to Qualified",

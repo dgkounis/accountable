@@ -17,6 +17,7 @@ import {
   useDeleteImpact,
   useDeleteRecord,
   useDeleteStageChange,
+  useMe,
   useMeta,
   useMoveDeal,
   useOrganization,
@@ -43,6 +44,7 @@ function setup<T>(hook: () => T) {
 
 describe("reading", () => {
   it.each<[string, () => { data: unknown }]>([
+    ["/me", () => useMe()],
     ["/meta", () => useMeta()],
     ["/dashboard", () => useDashboard()],
     ["/organizations", () => useOrganizations()],

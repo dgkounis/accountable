@@ -51,7 +51,7 @@ or the SQLite file  data/accountable.db  (git-ignored), when DATABASE_URL isn't 
 | `SUPABASE_URL` | backend and frontend | The Supabase project, for sign-in (frontend) and its public signing keys (backend, D14) |
 | `SUPABASE_PUBLISHABLE_KEY` | frontend | Supabase's publishable key, the only key the browser holds |
 
-- The npm scripts pass `.env` to the backend (`uv run --env-file .env`), and Vite reads it for the frontend. Values already set in the environment win over `.env`, which is how the tests set their own.
+- The npm scripts that need settings (`dev`, `dev:offline`, `seed`, `build`, `start`) run through `scripts/run.mjs`, which loads `.env` when there is one and then runs the command, the same way on Mac, Linux and Windows. Vite reads the two settings the browser needs itself (D14). Values already set in the environment win over `.env`, which is how the tests set their own. `.env.example` lists the three settings with no values.
 - Supabase's connection string can be pasted as it is: the backend turns `postgres://` and `postgresql://` into `postgresql+psycopg://`. Use Supabase's session pooler string, which works over IPv4, as Render needs.
 - The tests always pass their own SQLite database URL and never read `.env`, so they never touch real data.
 - The database schema is managed with Alembic migrations, in `backend/migrations/`, starting with one migration that creates every table. When the backend starts, it brings the database up to date (`alembic upgrade head`), then loads the sample data if the database is empty. Later schema changes are new migrations, so the team's data survives every upgrade. Migrations use Alembic's table operations, with no raw SQL, and batch mode, which SQLite needs to change existing tables. The same migrations run on SQLite and Postgres.
@@ -91,8 +91,11 @@ package.json            root scripts, workspaces: ["frontend"]
 pyproject.toml, uv.lock   includes pytest settings (pythonpath = ["."])
 alembic.ini
 render.yaml             the Render web service (D16)
+.env.example            the three settings, with no values (D1)
+scripts/run.mjs         loads .env, then runs a command or the dev processes (D1)
 backend/app/            main.py (also serves the built frontend), config.py, clock.py,
                         auth.py (token check and the current user),
+                        authors.py (who added and last changed a record),
                         db.py (tables, engine, connection dependency),
                         schemas.py, rules.py, timeline.py, seed.py, load_many.py,
                         routers/ (organizations, contacts, deals, activities, stage_changes,
@@ -103,13 +106,17 @@ frontend/src/           main.tsx, App.tsx, routes/, components/ (including SignI
                         SearchBox), forms/, pipeline/, charts/,
                         api/ (generated openapi.json and schema.d.ts, client and query hooks),
                         lib/ (auth.ts: the Supabase client and session hook, format.ts,
-                              pipeline.ts, schemas.ts, stages.ts,
+                              highlight.ts: the matching part of a search result,
+                              initials.ts, pipeline.ts, schemas.ts, stages.ts,
                               theme.ts: the theme, Light, Dark or System, and its hook),
-                        styles/ (tokens.css, global.css), test/
+                        styles/ (tokens.css, global.css, authors.css, search.css,
+                                 sign-in.css, user-menu.css),
+                        test/ (including fakeAuth.ts, the stand-in for lib/auth.ts)
 frontend/index.html     includes the small script that applies the saved theme before the page draws (R24)
 frontend/dist/          the built frontend (git-ignored)
-e2e/                    Playwright tests, playwright.config.ts and fake-auth.ts (the stand-in
-                        for Supabase Auth, decision 16)
+e2e/                    Playwright tests, playwright.config.ts, auth.setup.ts (signs in once
+                        for every test) and fake-auth.ts (the stand-in for Supabase Auth,
+                        decision 16)
 data/                   database file (git-ignored)
 ```
 

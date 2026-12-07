@@ -7,7 +7,7 @@ import { ApiError } from "../api/client";
 import type { TimelineEntry } from "../api/types";
 import { StageChangeDialog } from "../components/StageChangeDialog";
 import { fromLocalInput } from "../lib/format";
-import { contact, deal, org } from "../test/factories";
+import { PRIYA, contact, deal, org } from "../test/factories";
 import { fakeApi, invalid } from "../test/fakeApi";
 import { renderWithProviders } from "../test/render";
 import { ActivityForm } from "./ActivityForm";
@@ -210,6 +210,7 @@ describe("deal form (R3, R7)", () => {
 
 const activity: TimelineEntry = {
   kind: "activity",
+  by: PRIYA,
   id: 3,
   at: "2026-12-01T10:00:30.500Z",
   description: "Called about pricing",
@@ -252,6 +253,7 @@ describe("editing an activity (R17)", () => {
 describe("editing a stage change (concern 4)", () => {
   const change: TimelineEntry = {
     kind: "stage_change",
+    by: PRIYA,
     id: 6,
     at: "2026-12-01T10:00:30.500Z",
     description: "Moved from Proposal to Negotiation",

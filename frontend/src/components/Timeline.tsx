@@ -89,7 +89,9 @@ export function Timeline({
                 <div className="entry-body">
                   <div className="entry-text">{entry.description}</div>
                   <div className="entry-meta">
-                    <span className="mono">{clockTime(entry.at)}</span>
+                    <span>
+                      <span className="mono">{clockTime(entry.at)}</span> · {entry.by.name}
+                    </span>
                     {otherRecords(entry, viewing).map((link) => (
                       <Link key={link.to} to={link.to}>
                         {link.name}

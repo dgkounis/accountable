@@ -4,7 +4,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContactDetail, TimelineEntry } from "../api/types";
 import { fakeApi } from "../test/fakeApi";
-import { contact, deal } from "../test/factories";
+import { CHANGED, PRIYA, UNCHANGED, authors, contact, deal } from "../test/factories";
 import { renderWithProviders } from "../test/render";
 import { ContactPage } from "./ContactPage";
 
@@ -14,6 +14,7 @@ const META = { today: "2026-12-03", stages: [], statuses: [], activity_types: []
 
 const jonas: ContactDetail = {
   ...contact(7, "Jonas Weber", 4),
+  ...authors(),
   organization_name: "Lumen Retail Co.",
   email: "jonas@lumen.example",
   phone: "555-0100",
@@ -27,6 +28,7 @@ const jonas: ContactDetail = {
 
 const call: TimelineEntry = {
   kind: "activity",
+  by: PRIYA,
   id: 11,
   at: "2026-12-02T10:00:00Z",
   description: "Called about pricing",
@@ -53,6 +55,23 @@ const loaded = (detail: ContactDetail, timeline: TimelineEntry[] = [call]) => ({
 });
 
 describe("ContactPage (D9)", () => {
+  it("says who added it and who last changed it, with short dates (R26)", () => {
+    fakeApi();
+    show("/contacts/7", loaded({ ...jonas, ...CHANGED }));
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByTestId("authors")).toHaveTextContent(
+      "Added by Priya Shah on 1 DecLast changed by Sam Lee on 2 Dec",
+    );
+  });
+
+  it("leaves out the second line while nobody has changed it since it was added", () => {
+    fakeApi();
+    show("/contacts/7", loaded({ ...jonas, ...UNCHANGED }));
+    const authors = screen.getByTestId("authors");
+    expect(authors).toHaveTextContent("Added by Priya Shah on 1 Dec");
+    expect(authors).not.toHaveTextContent("Last changed");
+  });
+
   it("shows the contact's details, organization, deals and timeline", () => {
     fakeApi();
     show("/contacts/7", loaded(jonas));

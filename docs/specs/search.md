@@ -18,8 +18,8 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 ### D15 Search
 
 **Box and results**:
-- The box sits in the top bar between the section tabs and the "New deal" button (D5), 280 px wide, with a Lucide `Search` icon and the placeholder "Search". Its accessible name is "Search organizations, contacts and deals".
-- The results open in a panel under the box, 420 px wide, in the panel color with `--float-ring` and the dialog shadow. They follow the combobox pattern, so screen readers announce each result.
+- The box sits in the top bar between the section tabs and the "New deal" button (D5), 280 px wide (narrower in smaller windows, D5), with a Lucide `Search` icon and the placeholder "Search", and no spell check. Its accessible name is "Search organizations, contacts and deals".
+- The results open in a panel under the box, right-aligned with it, 420 px wide (never wider than the window less 32 px, so it stays on screen), in the panel color with `--float-ring` and the dialog shadow. They follow the combobox pattern, so screen readers announce each result.
 - Each group has a small heading with its icon (Lucide `Building2`, `User`, `Handshake`) and up to 5 rows:
   - an organization shows its name and industry
   - a contact shows their name and organization

@@ -25,7 +25,7 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
   {
-    files: [".claude/hooks/**/*.mjs"],
+    files: [".claude/hooks/**/*.mjs", "scripts/**/*.mjs"],
     extends: [js.configs.recommended, prettier],
     languageOptions: { globals: globals.node },
     rules: {

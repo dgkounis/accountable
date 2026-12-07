@@ -7,6 +7,7 @@ import { LateTag, StageChip, StatusChip } from "../components/Chips";
 import { ConfirmDelete, type DeleteTarget } from "../components/ConfirmDelete";
 import { Panel } from "../components/Panel";
 import {
+  Authors,
   Details,
   LinkedRecord,
   RecordHeader,
@@ -66,6 +67,7 @@ export function ContactPage() {
                 ["Status", <StatusChip status={c.status} />],
               ]}
             />
+            <Authors record={c} today={today} />
           </Panel>
           <Panel title="Organization">
             <LinkedRecord

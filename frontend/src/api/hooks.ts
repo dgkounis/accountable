@@ -16,7 +16,9 @@ import type {
   Deal,
   DealCreate,
   DealDeleteImpact,
+  DealDetail,
   DealUpdate,
+  Me,
   Meta,
   Organization,
   OrganizationCreate,
@@ -30,6 +32,7 @@ import type {
 export type RecordKind = "organizations" | "contacts" | "deals";
 
 export const keys = {
+  me: ["me"] as const,
   meta: ["meta"] as const,
   dashboard: ["dashboard"] as const,
   list: (kind: RecordKind) => [kind] as const,
@@ -44,6 +47,11 @@ export function refreshAll(qc: QueryClient) {
 }
 
 // Reading
+
+/** The signed-in user, for the user menu (D14). */
+export function useMe() {
+  return useQuery({ queryKey: keys.me, queryFn: () => api<Me>("GET", "/me"), staleTime: 60_000 });
+}
 
 export function useMeta() {
   return useQuery({
@@ -99,7 +107,7 @@ export function useDeals() {
 export function useDeal(id: number, enabled = true) {
   return useQuery({
     queryKey: keys.record("deals", id),
-    queryFn: () => api<Deal>("GET", `/deals/${id}`),
+    queryFn: () => api<DealDetail>("GET", `/deals/${id}`),
     enabled,
   });
 }

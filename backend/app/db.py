@@ -73,6 +73,12 @@ metadata = MetaData(
 )
 
 
+# The author of the sample data, and of every row that was there before sign-in (decision 14).
+SAMPLE_DATA_USER_ID = "sample-data"
+SAMPLE_DATA_USER_NAME = "Sample data"
+USER_ID_LENGTH = 64
+
+
 def _timestamps() -> list[Column]:
     return [
         Column("created_at", UTCDateTime(), nullable=False, default=lambda: clock.now()),
@@ -86,6 +92,24 @@ def _timestamps() -> list[Column]:
     ]
 
 
+def _user_column(name: str) -> Column:
+    """A required link to the user who did something to the row (R26)."""
+    return Column(name, String(USER_ID_LENGTH), ForeignKey("users.id"), nullable=False, index=True)
+
+
+def _authors() -> list[Column]:
+    return [_user_column("created_by"), _user_column("updated_by")]
+
+
+users = Table(
+    "users",
+    metadata,
+    Column("id", String(USER_ID_LENGTH), primary_key=True),
+    Column("name", Text, nullable=False),
+    Column("email", Text),
+    *_timestamps(),
+)
+
 organizations = Table(
     "organizations",
     metadata,
@@ -94,6 +118,7 @@ organizations = Table(
     Column("website", String(500)),
     Column("industry", String(200)),
     Column("notes", Text),
+    *_authors(),
     *_timestamps(),
 )
 
@@ -112,6 +137,7 @@ contacts = Table(
         ForeignKey("organizations.id", ondelete="SET NULL"),
         index=True,
     ),
+    *_authors(),
     *_timestamps(),
     CheckConstraint(_in("status", STATUSES), name="status"),
 )
@@ -134,6 +160,7 @@ deals = Table(
         index=True,
     ),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="SET NULL"), index=True),
+    *_authors(),
     *_timestamps(),
     CheckConstraint(_in("stage", STAGES), name="stage"),
     CheckConstraint(_in("furthest_stage", FUNNEL_STAGES), name="furthest_stage"),
@@ -153,6 +180,7 @@ activities = Table(
     Column("done", Boolean, nullable=False, default=False),
     Column("contact_id", Integer, ForeignKey("contacts.id", ondelete="CASCADE"), index=True),
     Column("deal_id", Integer, ForeignKey("deals.id", ondelete="CASCADE"), index=True),
+    *_authors(),
     *_timestamps(),
     CheckConstraint(_in("type", ACTIVITY_TYPES), name="type"),
     CheckConstraint(
@@ -177,6 +205,7 @@ stage_changes = Table(
         nullable=False,
         index=True,
     ),
+    _user_column("changed_by"),
     CheckConstraint(f"from_stage IS NULL OR {_in('from_stage', STAGES)}", name="from_stage"),
     CheckConstraint(_in("to_stage", STAGES), name="to_stage"),
 )
@@ -191,16 +220,25 @@ def create_db_engine(url: str) -> Engine:
     is_sqlite = parsed.get_backend_name() == "sqlite"
     if is_sqlite and parsed.database and parsed.database != ":memory:":
         Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(url, connect_args={"timeout": 15} if is_sqlite else {})
-    if is_sqlite:
+    if not is_sqlite:
+        # Supabase's pooler drops idle connections while Render sleeps, so check before use.
+        return create_engine(url, pool_pre_ping=True)
+    engine = create_engine(url, connect_args={"timeout": 15})
 
-        @event.listens_for(engine, "connect")
-        def _sqlite_on_connect(dbapi_conn, _record):
-            cursor = dbapi_conn.cursor()
-            cursor.execute("PRAGMA foreign_keys = ON")
-            cursor.close()
+    @event.listens_for(engine, "connect")
+    def _sqlite_on_connect(dbapi_conn, _record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA foreign_keys = ON")
+        cursor.close()
+        # SQLite's own lower changes only A to Z; Postgres also changes letters with accents.
+        # Python's does too, so search matches the same way on both (D15).
+        dbapi_conn.create_function("lower", 1, _lower, deterministic=True)
 
     return engine
+
+
+def _lower(value: object) -> object:
+    return value.lower() if isinstance(value, str) else value
 
 
 def get_conn(request: Request) -> Iterator[Connection]:
@@ -232,12 +270,38 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 
 
 def upgrade_database(engine: Engine) -> None:
-    """Bring the database up to date (alembic upgrade head)."""
+    """Bring the database up to date (alembic upgrade head).
+
+    On SQLite, batch mode rebuilds a table by dropping it, and with foreign keys on that would
+    cascade to its child rows. So foreign keys are off while the migrations run (the setting
+    only works outside a transaction), checked afterwards, then turned on again.
+    """
     from alembic import command
     from alembic.config import Config
 
     cfg = Config()
     cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
-    with engine.begin() as conn:
-        cfg.attributes["connection"] = conn
-        command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        is_sqlite = conn.dialect.name == "sqlite"
+        if is_sqlite:
+            _set_sqlite_foreign_keys(conn, on=False)
+        try:
+            with conn.begin():
+                cfg.attributes["connection"] = conn
+                command.upgrade(cfg, "head")
+                if is_sqlite:
+                    _check_sqlite_foreign_keys(conn)
+        finally:
+            if is_sqlite:
+                _set_sqlite_foreign_keys(conn, on=True)
+
+
+def _set_sqlite_foreign_keys(conn: Connection, *, on: bool) -> None:
+    conn.exec_driver_sql(f"PRAGMA foreign_keys = {'ON' if on else 'OFF'}")
+    conn.commit()
+
+
+def _check_sqlite_foreign_keys(conn: Connection) -> None:
+    broken = conn.exec_driver_sql("PRAGMA foreign_key_check").all()
+    if broken:
+        raise RuntimeError(f"The migration left links to rows that don't exist: {broken}")

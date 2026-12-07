@@ -5,6 +5,27 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/me": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Get Me",
+        "operationId": "get_me_api_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/meta": {
       "get": {
         "tags": [
@@ -19,6 +40,50 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Meta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_search_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -670,7 +735,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DealOut"
+                  "$ref": "#/components/schemas/DealDetail"
                 }
               }
             }
@@ -1501,6 +1566,12 @@
       },
       "ContactDetail": {
         "properties": {
+          "created_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -1593,6 +1664,8 @@
         },
         "type": "object",
         "required": [
+          "created_by",
+          "updated_by",
           "id",
           "name",
           "email",
@@ -2000,6 +2073,155 @@
         ],
         "title": "DealDeleteImpact"
       },
+      "DealDetail": {
+        "properties": {
+          "created_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage"
+          },
+          "furthest_stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won"
+            ],
+            "title": "Furthest Stage"
+          },
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "probability": {
+            "type": "integer",
+            "title": "Probability"
+          },
+          "expected_revenue": {
+            "type": "number",
+            "title": "Expected Revenue"
+          },
+          "close_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Date"
+          },
+          "is_late": {
+            "type": "boolean",
+            "title": "Is Late"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          },
+          "contact_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Id"
+          },
+          "contact_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created_by",
+          "updated_by",
+          "id",
+          "name",
+          "stage",
+          "furthest_stage",
+          "value",
+          "probability",
+          "expected_revenue",
+          "close_date",
+          "is_late",
+          "position",
+          "organization_id",
+          "organization_name",
+          "contact_id",
+          "contact_name",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DealDetail"
+      },
       "DealMove": {
         "properties": {
           "stage": {
@@ -2389,6 +2611,36 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "Me": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email"
+        ],
+        "title": "Me"
+      },
       "Meta": {
         "properties": {
           "today": {
@@ -2525,6 +2777,12 @@
       },
       "OrganizationDetail": {
         "properties": {
+          "created_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "updated_by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
           "id": {
             "type": "integer",
             "title": "Id"
@@ -2605,6 +2863,8 @@
         },
         "type": "object",
         "required": [
+          "created_by",
+          "updated_by",
           "id",
           "name",
           "website",
@@ -2769,6 +3029,141 @@
           "name"
         ],
         "title": "Ref"
+      },
+      "SearchContact": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "organization_name"
+        ],
+        "title": "SearchContact"
+      },
+      "SearchDeal": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "new",
+              "qualified",
+              "proposal",
+              "negotiation",
+              "won",
+              "lost"
+            ],
+            "title": "Stage"
+          },
+          "organization_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "stage",
+          "organization_name"
+        ],
+        "title": "SearchDeal"
+      },
+      "SearchOrganization": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "industry": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "industry"
+        ],
+        "title": "SearchOrganization"
+      },
+      "SearchResults": {
+        "properties": {
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/SearchOrganization"
+            },
+            "type": "array",
+            "title": "Organizations"
+          },
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/SearchContact"
+            },
+            "type": "array",
+            "title": "Contacts"
+          },
+          "deals": {
+            "items": {
+              "$ref": "#/components/schemas/SearchDeal"
+            },
+            "type": "array",
+            "title": "Deals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "organizations",
+          "contacts",
+          "deals"
+        ],
+        "title": "SearchResults"
       },
       "StageChangeOut": {
         "properties": {
@@ -2958,6 +3353,9 @@
             "format": "date-time",
             "title": "At"
           },
+          "by": {
+            "$ref": "#/components/schemas/UserRef"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -3065,9 +3463,28 @@
           "kind",
           "id",
           "at",
+          "by",
           "description"
         ],
         "title": "TimelineEntry"
+      },
+      "UserRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "UserRef"
       },
       "ValidationError": {
         "properties": {

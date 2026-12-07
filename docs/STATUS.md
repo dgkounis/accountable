@@ -2,7 +2,7 @@
 
 The MVP in `docs/changes/mvp/plan.md` is built and every automated test passes, but it isn't done yet: success criterion 8 in `docs/changes/mvp/intent.md` needs a person to walk through the whole app in Chrome first (see "Checks by hand" below, where three items are still open). `docs/spec.md` summarizes the whole product, with an index of the area files in `docs/specs/` that hold the detail. The MVP's own intent and plan are in `docs/changes/mvp/`.
 
-The `multi-user` change (sign-in, search and a user menu, on Supabase and Render; `docs/changes/multi-user/intent.md`) is in progress. The spec and `docs/TECH_STACK.md` already describe the product with it in it, but none of it is built yet: the rest of this file describes the app as it runs today, on one computer with no sign-in.
+The `multi-user` change (sign-in, search and a user menu, on Supabase and Render; `docs/changes/multi-user/intent.md`) is built and every automated test passes. What's left is the checks by hand against a real Supabase project and the first deploy to Render (see "Checks by hand", under "Multi-user").
 
 ## Before you start
 
@@ -12,6 +12,12 @@ Install these once:
 - [uv](https://docs.astral.sh/uv/), which also installs Python 3.12 for you
 - Google Chrome (the end-to-end tests use it)
 - [gitleaks](https://github.com/gitleaks/gitleaks#installing), for `npm run check` (on Windows: `winget install Gitleaks.Gitleaks`, then open a new terminal)
+
+For `npm run dev`, a Supabase project (not needed for `npm run dev:offline` or the tests):
+
+- Under Authentication, JWT signing keys must be asymmetric (ECC P-256 or RSA), the default for new projects. The backend checks tokens against the project's public keys and accepts only ES256 and RS256.
+- Under Authentication, Users, add each person with an email, a password and a "Display name" (in the user's metadata, `display_name`). With no display name, their email is shown instead. There's no sign-up page.
+- Copy `.env.example` to `.env` and fill in the three settings: `DATABASE_URL` (the session pooler connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `.env` is git-ignored.
 
 ## Install
 
@@ -30,7 +36,15 @@ The first `npm run dev`, `npm test` or `npm run seed` also runs `uv sync` by its
 npm run dev
 ```
 
-This starts the backend on port 8000 and the frontend on port 5173, and opens the browser on the dashboard. The first start creates `data/accountable.db` and loads the sample data. Your changes stay in that file between runs. Stop with Ctrl+C.
+This starts the backend on port 8000 and the frontend on port 5173 with the settings in `.env`, and opens the browser on the sign-in screen. It stops with a message if `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` is missing. The first start runs the migrations on the database in `DATABASE_URL` (or `data/accountable.db` when it's empty) and loads the sample data into an empty one. Stop with Ctrl+C.
+
+```
+npm run dev:offline
+```
+
+The same with no internet connection and no Supabase project: it uses `data/accountable.db`, whatever `.env` says, and starts the stand-in for Supabase Auth (`e2e/fake-auth.ts`) on port 8001. Sign in as the test user, `test.user@accountable.example` with the password `offline-test-password` (shown as "Alex Morgan"). Those details are made up and work only with the stand-in.
+
+To run it the way Render does: `npm run build`, then `npm start` serves the built frontend and the API together on port 8000.
 
 ## Test
 
@@ -38,7 +52,7 @@ This starts the backend on port 8000 and the frontend on port 5173, and opens th
 npm test
 ```
 
-This runs the backend tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright in Chrome) one after another. It runs all three even when one fails, and fails if any test fails. The end-to-end tests start their own backend (port 8100) and frontend (port 5174) on a temporary database, so they never touch your data and can run while `npm run dev` is running.
+This runs the backend tests (pytest), the frontend unit tests (Vitest) and the end-to-end tests (Playwright in Chrome) one after another. It runs all three even when one fails, and fails if any test fails. The end-to-end tests start their own backend (port 8100), frontend (port 5174) and stand-in for Supabase Auth (port 8101) on a temporary database, so they never touch your data or reach Supabase, and can run while `npm run dev` is running. They sign in once through the sign-in screen (`e2e/auth.setup.ts`) and reuse that session. No test reads `.env`.
 
 To run one suite: `npm run test:backend`, `npm run test:frontend` or `npm run test:e2e`.
 
@@ -59,7 +73,7 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 ## Subagents
 
 - **reviewer (`.claude/agents/reviewer.md`, Sonnet):** reviews the current branch against `main` (or a commit, range or branch it's given) with `docs/REVIEW.md`, and reports Important findings and at most five nits, each with its pass, `path:line` and a suggested fix. Its tools are Read, Grep, Glob and Bash, and a PreToolUse hook in its file, `.claude/hooks/read-only-bash.mjs`, lets a shell command through only if every part of it is on a list of read-only commands (`git diff`, `log`, `show`, `grep`, `status`, `blame` and the like, listing-only `git branch`, `grep`, `rg`, `cat`, `ls`, `find`, `head`, `tail`, `wc`...). It blocks redirects into files, subshells, background jobs and the flags that make a reading command write or run something (`git --output`, `git -c`, `find -exec` or `-delete`, `rg --pre`, `sort -o`). The hook in an agent's file runs only once the folder is trusted.
-- **ui-check (`.claude/agents/ui-check.md`, Sonnet):** with `npm run dev` running, opens every page (or the ones it's given) at 1440 by 900 through the Playwright MCP server, takes a screenshot of each into `.playwright-mcp/` (git-ignored), and checks it against the brand skill and `docs/spec.md`, plus console errors and requests outside localhost. It has only Read, Grep, Glob and the browser tools, doesn't start the app and doesn't change data. Two things enforce that it changes nothing: its file disallows Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit and Playwright's `browser_run_code_unsafe` and `browser_file_upload`, and a PreToolUse hook in its file, `.claude/hooks/ui-check-guard.mjs`, blocks those same tools again. The hook also checks the `filename` of every browser tool (screenshot, snapshot, evaluate, console and network logs) and blocks any outside `.playwright-mcp/`, because the Playwright MCP server resolves relative names against the project root, where a bare name would be committed or could overwrite code. A screenshot must name its file.
+- **ui-check (`.claude/agents/ui-check.md`, Sonnet):** with `npm run dev:offline` running, signs in as the test user, then opens every page (or the ones it's given) at 1440 by 900 through the Playwright MCP server, takes a screenshot of each into `.playwright-mcp/` (git-ignored), and checks it against the brand skill and `docs/spec.md`, plus console errors and requests outside localhost. It has only Read, Grep, Glob and the browser tools, doesn't start the app and doesn't change data. Two things enforce that it changes nothing: its file disallows Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit and Playwright's `browser_run_code_unsafe` and `browser_file_upload`, and a PreToolUse hook in its file, `.claude/hooks/ui-check-guard.mjs`, blocks those same tools again. The hook also checks the `filename` of every browser tool (screenshot, snapshot, evaluate, console and network logs) and blocks any outside `.playwright-mcp/`, because the Playwright MCP server resolves relative names against the project root, where a bare name would be committed or could overwrite code. A screenshot must name its file.
 - Claude Code loads new subagents when a session starts, so restart it after adding one.
 
 ## CI
@@ -76,13 +90,14 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 npm run seed
 ```
 
-This empties the database and loads fresh sample data, dated around today. It works while `npm run dev` is running; refresh the browser afterwards.
+This empties the database and loads fresh sample data, dated around today, keeping the people who have signed in. It works while `npm run dev` is running; refresh the browser afterwards. On Postgres (Supabase) it refuses unless you add `-- --confirm-postgres`, and names the host it would empty.
 
 ## Other commands
 
-- `npm run load:many`: with `npm run dev` running, adds 100 organizations, 1,000 contacts and 1,000 deals through the API, to try the tables at scale. `npm run seed` takes them away again.
+- `npm run load:many`: with `npm run dev:offline` running, signs in as the test user and adds 100 organizations, 1,000 contacts and 1,000 deals through the API, to try the tables and search at scale. `npm run seed` takes them away again.
 - `npm run api:types`: after changing the backend's API, regenerates the frontend's API types. A backend test fails until you do.
-- To use another database file, set `ACCOUNTABLE_DATABASE_URL`, for example `sqlite:///C:/path/to/other.db`.
+- To use another database, set `DATABASE_URL`, for example `sqlite:///C:/path/to/other.db`.
+- Deploying: `render.yaml` is a Render Blueprint for one free web service. Render asks for the three settings when the Blueprint is applied; the file holds none of them.
 
 ## Done
 
@@ -133,6 +148,15 @@ Tests: 151 backend, 258 frontend unit and 45 end-to-end.
   - Agreed with the user: three new dependencies, which the plan must make the case for (`@supabase/supabase-js`, `psycopg[binary]`, `pyjwt[crypto]`); the Supabase project must use asymmetric JWT signing keys; search with accented letters on Postgres is checked by hand, because the tests run on SQLite only; light stays the default theme; rows already in a database are credited to "Sample data".
   - Still open for the plan: whether Render's Python runtime has Node 24 or later for the frontend build (otherwise a Dockerfile), and whether Render's health check passes the host-name check (R23). `.claude/agents/ui-check.md` will need to sign in through `npm run dev:offline` once that exists.
 - **Plan for the multi-user change (branch `multi-user`)**: `docs/changes/multi-user/plan.md` lists the files that change, grouped into seven parts (A to G) plus the lead's docs, so that no two parts edit the same file. The work runs in three phases: sign-in and the database, then search, then the user menu. The plan also lists the risks, the unit and end-to-end tests, and the checks by hand. Both Render questions above are now checks on the first deploy, with fallbacks (risk 11). Not built yet; no code changed.
+- **Multi-user built (branch `multi-user`)**: all three phases of the plan.
+  - Phase 1, sign-in and the database: Supabase Auth sign-in (`backend/app/auth.py`, `frontend/src/lib/auth.ts`, the sign-in screen), every API route needing a signed-in user, a `users` table and who added and last changed each record (migration 0002 credits existing rows to "Sample data"), "today" from the browser's `X-Local-Date`, `DATABASE_URL` for SQLite or Supabase's Postgres, FastAPI serving the built frontend, `npm run dev:offline` with the stand-in for Supabase Auth (`e2e/fake-auth.ts`), `scripts/run.mjs`, `.env.example` and `render.yaml`.
+  - Phase 2, search: `GET /api/search` and the search box in the top bar, with `/` to reach it and the arrow keys, Enter and Escape in its results.
+  - Phase 3, the user menu: initials, name and email, Light, Dark or System (System follows the device as it changes), and Sign out. The dark mode button is gone.
+  - Differences from the plan are listed under "As built" at the end of `docs/changes/multi-user/plan.md`.
+  - Fixed after the `ui-check` run: the top bar tightens and narrows the search box to 220 px below 1360 px, shows only icons below 1280 px and hides the wordmark below 1024 px, so nothing overlaps; the search results are right-aligned under the box and never wider than the window; the search box has no spell check. `e2e/layout.spec.ts` checks all three.
+  - Small points from that run, left as they are: the Deals and Contacts table search placeholders are cut off (as on `main`), the sign-in panel moves up a little when its error appears, the user menu stays open after choosing a theme (so the change shows), and faint seams between table cells in dark mode, which look like sub-pixel rendering.
+
+Tests: 228 backend, 317 frontend unit and 65 end-to-end (including the sign-in setup), all passing in `npm run check`. Unit coverage: backend 91%, frontend 96% of statements and 93% of branches. Every unit test runs in under a second (slowest: 0.38 s backend, 0.82 s frontend).
 
 ## Known bugs
 
@@ -247,6 +271,20 @@ From Proof in `docs/changes/dark-mode/plan.md`, checked in Chrome at 1440 by 900
 - [x] Reloading a page in dark mode shows no flash of light mode (checked with the app's script held back for 2 seconds: the page stays `#04232E`)
 - [x] The browser's own date picker pop-up in dark mode (checked by hand by the user; the pop-up can't be screenshotted)
 - [x] The screenshots: `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png` and `pipeline-dark.png` in `docs/changes/dark-mode/`
+
+### Multi-user
+
+From Proof in `docs/changes/multi-user/plan.md`. Most of these need a real Supabase project or Render, so they're for a person to do.
+
+- [ ] `npm run check` passes with the real settings in `.env`, and again with no `.env` (checked so far with no `.env` only)
+- [ ] `npm run dev` against Supabase: migrations ran, the sample data loaded, signing in works with a real person, a wrong password is refused, and `npm run seed` refuses without `--confirm-postgres` (the refusal is checked on a made-up Postgres URL, and `test_seed.py` covers it)
+- [ ] On Supabase, search for "zoë" finds a record named "ZOË"
+- [ ] A second person signs in from another browser, sees the same data, and their name shows on what they add
+- [x] `npm run build` with a dummy extra `SUPABASE_` setting, then search `frontend/dist`: only the URL and the publishable key are there (checked while building: the dummy secret wasn't in the bundle)
+- [ ] `npm run build` and `npm start`, signed in against Supabase: every page, a refresh on a record's URL, and `/` answering
+- [ ] Deploy to Render: the build finds Node and uv, the health check passes the host check, signing in works at the onrender.com address, and the first request after it sleeps still works
+- [x] The `ui-check` agent, signed in through `npm run dev:offline`, on every page in light and dark, plus the sign-in screen, the search panel and the user menu. It found two layout bugs, both fixed (see Done): the search box covered the section tabs between 1024 and about 1300 px, and the search results ran off the window below about 1150 px. Everything else was on-brand and matched the spec.
+- [x] `npm run load:many` signs in at the stand-in and adds records (checked on a scratch database)
 
 ## Notes
 

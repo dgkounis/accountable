@@ -6,9 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
     <script>
-      // Apply the saved mode before the page draws (R24). The key matches THEME_KEY in theme.ts.
+      // Apply the saved mode before the page draws (R24). The key and the rule match theme.ts.
       try {
-        if (localStorage.getItem("accountable-theme") === "dark") {
+        const choice = localStorage.getItem("accountable-theme");
+        const device = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+        if (choice === "dark" || (choice === "system" && device && device.matches)) {
           document.documentElement.dataset.theme = "dark";
         }
       } catch {

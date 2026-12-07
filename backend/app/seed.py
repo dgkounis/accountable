@@ -3,19 +3,27 @@
 Built with a fixed random seed, so it's the same every time, and with dates relative to
 today, so it never looks out of date.
 
+Every sample record, activity and stage change is by the "Sample data" user (decision 14).
+
 `python -m backend.app.seed` brings the database up to date, then empties every table
-(except Alembic's version table) and refills it, in one transaction. It doesn't delete
-the database file, because Windows won't delete a file the running app has open (R21).
+(except Alembic's version table and the users) and refills it, in one transaction. It doesn't
+delete the database file, because Windows won't delete a file the running app has open (R21).
+Against Postgres it refuses unless given --confirm-postgres (decision 15).
 """
 
+import argparse
 import random
+import sys
 from datetime import date, datetime, timedelta
 
 from sqlalchemy import Connection, delete, func, insert, select
+from sqlalchemy.engine import make_url
 
 from backend.app import clock, config, rules
 from backend.app.db import (
     ALL_TABLES,
+    SAMPLE_DATA_USER_ID,
+    SAMPLE_DATA_USER_NAME,
     activities,
     contacts,
     create_db_engine,
@@ -24,7 +32,10 @@ from backend.app.db import (
     organizations,
     stage_changes,
     upgrade_database,
+    users,
 )
+
+BY_SAMPLE_DATA = {"created_by": SAMPLE_DATA_USER_ID, "updated_by": SAMPLE_DATA_USER_ID}
 
 RANDOM_SEED = 20261203
 
@@ -414,6 +425,7 @@ def _email(name: str, website: str | None) -> str | None:
 
 def seed(conn: Connection, today: date | None = None, now: datetime | None = None) -> None:
     """Insert the sample data into empty tables."""
+    ensure_sample_data_user(conn)
     sample = _SampleData(conn, today or clock.today(), now or clock.now())
     sample.add_organizations()
     sample.add_contacts()
@@ -475,6 +487,7 @@ class _SampleData:
                 notes=notes,
                 created_at=created,
                 updated_at=created,
+                **BY_SAMPLE_DATA,
             )
             self.org_websites[name] = website
 
@@ -497,6 +510,7 @@ class _SampleData:
                 organization_id=self.org_ids[org] if org else None,
                 created_at=created,
                 updated_at=created,
+                **BY_SAMPLE_DATA,
             )
             self.contact_org[name] = org
             self.contact_created[name] = created
@@ -528,6 +542,7 @@ class _SampleData:
                 contact_id=self.contact_ids[contact],
                 created_at=times[0],
                 updated_at=times[-1],
+                **BY_SAMPLE_DATA,
             )
             self.deal_ids[name] = deal_id
             activity_end = times[-1] if not rules.is_open(stage) else self.ago(hours=6)
@@ -560,6 +575,7 @@ class _SampleData:
                     to_stage=stage,
                     description=rules.stage_change_description(previous, stage),
                     changed_at=at,
+                    changed_by=SAMPLE_DATA_USER_ID,
                 )
             )
             previous = stage
@@ -620,6 +636,7 @@ class _SampleData:
                 "deal_id": self.deal_ids[record] if kind == "deal" else None,
                 "created_at": occurred_at,
                 "updated_at": occurred_at,
+                **BY_SAMPLE_DATA,
             }
         )
 
@@ -630,22 +647,58 @@ def is_empty(conn: Connection) -> bool:
     )
 
 
+def ensure_sample_data_user(conn: Connection) -> None:
+    """Add the "Sample data" user if it isn't there."""
+    found = conn.execute(select(users.c.id).where(users.c.id == SAMPLE_DATA_USER_ID)).first()
+    if found is None:
+        now = clock.now()
+        conn.execute(
+            insert(users).values(
+                id=SAMPLE_DATA_USER_ID, name=SAMPLE_DATA_USER_NAME, created_at=now, updated_at=now
+            )
+        )
+
+
 def reset(conn: Connection) -> None:
-    """Empty every table and refill it with the sample data."""
+    """Empty every table but the users, and refill them with the sample data."""
     for table in ALL_TABLES:
         conn.execute(delete(table))
     seed(conn)
 
 
-def main() -> None:
-    engine = create_db_engine(config.database_url())
+def refusal(url: str, confirmed: bool) -> str | None:
+    """Why seeding this database is refused, or None. Postgres needs --confirm-postgres."""
+    if not config.is_postgres(url) or confirmed:
+        return None
+    host = make_url(url).host or "the Postgres database"
+    return (
+        f"This would delete every record in the Postgres database at {host} and load the "
+        "sample data. If that's what you want, run: npm run seed -- --confirm-postgres"
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Reset the database to the sample data.")
+    parser.add_argument(
+        "--confirm-postgres",
+        action="store_true",
+        help="allow resetting a Postgres database, such as the team's on Supabase",
+    )
+    args = parser.parse_args(argv)
+    url = config.database_url()
+    reason = refusal(url, args.confirm_postgres)
+    if reason:
+        print(reason, file=sys.stderr)
+        raise SystemExit(1)
+    engine = create_db_engine(url)
     try:
         upgrade_database(engine)
         with engine.begin() as conn:
             reset(conn)
     finally:
         engine.dispose()
-    print(f"Sample data loaded into {engine.url.database or engine.url}")
+    where = engine.url.database if engine.url.get_backend_name() == "sqlite" else engine.url.host
+    print(f"Sample data loaded into {where}")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,8 @@ from fastapi import APIRouter, HTTPException, Response
 from sqlalchemy import Connection, Table, delete, select, update
 
 from backend.app import clock
+from backend.app.auth import CurrentUser
+from backend.app.authors import added_by, changed_by
 from backend.app.db import Conn, activities, contacts, deals, insert_row
 from backend.app.schemas import ActivityCreate, ActivityOut, ActivityUpdate, field_error
 
@@ -22,7 +24,7 @@ def _exists(conn: Connection, table: Table, row_id: int) -> bool:
 
 
 @router.post("", status_code=201)
-def create_activity(body: ActivityCreate, conn: Conn) -> ActivityOut:
+def create_activity(body: ActivityCreate, conn: Conn, user: CurrentUser) -> ActivityOut:
     """Log an activity on exactly one contact or one deal (R4)."""
     if (body.contact_id is None) == (body.deal_id is None):
         field = "contact_id" if body.contact_id is None else "deal_id"
@@ -34,16 +36,22 @@ def create_activity(body: ActivityCreate, conn: Conn) -> ActivityOut:
     now = clock.now()
     data = body.model_dump()
     data["occurred_at"] = data["occurred_at"] or now
-    new_id = insert_row(conn, activities, **data, created_at=now, updated_at=now)
+    new_id = insert_row(conn, activities, **data, **added_by(user), created_at=now, updated_at=now)
     return _get_activity_out(conn, new_id)
 
 
 @router.patch("/{activity_id}")
-def update_activity(activity_id: int, body: ActivityUpdate, conn: Conn) -> ActivityOut:
+def update_activity(
+    activity_id: int, body: ActivityUpdate, conn: Conn, user: CurrentUser
+) -> ActivityOut:
     _get_activity_out(conn, activity_id)
     data = body.model_dump(exclude_unset=True)
     if data:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**data))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**data, **changed_by(user))
+        )
     return _get_activity_out(conn, activity_id)
 
 
