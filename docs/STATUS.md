@@ -132,6 +132,7 @@ Tests: 151 backend, 258 frontend unit and 45 end-to-end.
   - `docs/TECH_STACK.md`: Supabase for the database and sign-in, the three settings, deploying to Render, the new commands, and tests that never reach Supabase.
   - Agreed with the user: three new dependencies, which the plan must make the case for (`@supabase/supabase-js`, `psycopg[binary]`, `pyjwt[crypto]`); the Supabase project must use asymmetric JWT signing keys; search with accented letters on Postgres is checked by hand, because the tests run on SQLite only; light stays the default theme; rows already in a database are credited to "Sample data".
   - Still open for the plan: whether Render's Python runtime has Node 24 or later for the frontend build (otherwise a Dockerfile), and whether Render's health check passes the host-name check (R23). `.claude/agents/ui-check.md` will need to sign in through `npm run dev:offline` once that exists.
+- **Plan for the multi-user change (branch `multi-user`)**: `docs/changes/multi-user/plan.md` lists the files that change, grouped into seven parts (A to G) plus the lead's docs, so that no two parts edit the same file. The work runs in three phases: sign-in and the database, then search, then the user menu. The plan also lists the risks, the unit and end-to-end tests, and the checks by hand. Both Render questions above are now checks on the first deploy, with fallbacks (risk 11). Not built yet; no code changed.
 
 ## Known bugs
 
