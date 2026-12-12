@@ -2,8 +2,15 @@
 // On a failure it blocks the stop (exit 2) and sends the failing checks' output
 // back to the agent to fix. It blocks only once: when the agent is already
 // continuing because of this hook (stop_hook_active), it lets it stop.
+//
+// The coverage files go to a temporary folder of the hook's own: a test run the
+// agent left going in the background writes the usual ones, and two runs writing
+// the same coverage files at once fail (pytest-cov's .coverage, Vitest's lock on
+// its coverage folder).
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 const MAX_LINES_PER_CHECK = 120;
 const MAX_LINES_FALLBACK = 200;
@@ -11,13 +18,21 @@ const MAX_LINES_FALLBACK = 200;
 const input = JSON.parse(readFileSync(0, "utf8"));
 if (input.stop_hook_active) process.exit(0);
 
+const coverageDir = mkdtempSync(path.join(tmpdir(), "accountable-stop-hook-"));
 const run = spawnSync("npm run check:quick", {
   shell: true,
   cwd: process.env.CLAUDE_PROJECT_DIR ?? process.cwd(),
   encoding: "utf8",
   maxBuffer: 256 * 1024 * 1024,
-  env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+  env: {
+    ...process.env,
+    FORCE_COLOR: "0",
+    NO_COLOR: "1",
+    COVERAGE_FILE: path.join(coverageDir, ".coverage"),
+    ACCOUNTABLE_COVERAGE_DIR: path.join(coverageDir, "frontend"),
+  },
 });
+rmSync(coverageDir, { recursive: true, force: true });
 if (run.status === 0) process.exit(0);
 
 const ansiColor = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");

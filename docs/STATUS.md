@@ -68,7 +68,7 @@ This runs every check, one after another, and fails if any fails: gitleaks (ever
 ## Hooks
 
 - **Pre-commit (lefthook, `lefthook.yml`):** `npm install` installs it. On each commit it formats the staged files (Prettier, ruff format) and stages the fixes, then runs ESLint, tsc, ruff check, ty and gitleaks on what's staged. It skips the tests, so it takes under 30 seconds. It refuses every commit if gitleaks isn't installed, and says how to install it.
-- **Claude Code, when it finishes a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` (3 to 4 minutes) and, if it fails, sends the failing checks' output back to the agent to fix. It blocks once per turn, so it can't loop.
+- **Claude Code, when it finishes a turn (`.claude/hooks/check-on-stop.mjs`):** runs `npm run check:quick` (3 to 4 minutes) and, if it fails, sends the failing checks' output back to the agent to fix. It blocks once per turn, so it can't loop. Its coverage files go to a temporary folder of its own (`COVERAGE_FILE` for pytest-cov, `ACCOUNTABLE_COVERAGE_DIR` for Vitest, read in `frontend/vite.config.ts`), so it can run while a test run the agent started is still going.
 - **Claude Code, before each edit (`.claude/hooks/protect-env.mjs`):** blocks any file edit to `.env` or `.env.*` (except `.env.example`), and any shell command that names one of them.
 
 ## Subagents
@@ -138,7 +138,7 @@ Tests: 151 backend, 241 frontend unit and 43 end-to-end.
 Tests: 151 backend, 258 frontend unit and 45 end-to-end.
 
 - **Spec split by product area (branch `multi-user`)**: `docs/spec.md` is now a short summary of the product with an index, and the detail moved, word for word, into one file per area in `docs/specs/`: `organizations-and-contacts.md`, `deals.md`, `activities.md`, `tables-and-record-pages.md`, `pipeline.md`, `dashboard.md`, `look.md`, `platform.md`, `data-and-api.md`, `sample-data.md` and `testing.md`. Decision, R and D numbers are unchanged, and the index lists the file holding each. `AGENTS.md` (read `docs/spec.md`, then only the area files a change touches, and keep those up to date in the same change), `docs/REVIEW.md` (the spec passes cover the area files and the index) and the `reviewer` and `ui-check` agents updated to match. No code changed.
-- **Spec for the multi-user change (branch `multi-user`)**: the spec now describes the product as it will be once `docs/changes/multi-user/intent.md` is built. Not built yet; no code changed.
+- **Spec for the multi-user change (branch `multi-user`)**: the spec now describes the product as it will be once `docs/changes/multi-user/intent.md` is built. No code changed.
   - New area files: `docs/specs/accounts.md` (decision 14, R25 to R28, D13 and D14: users, who added each record, signing in and out, the user menu, checking tokens) and `docs/specs/search.md` (R29, D15).
   - `docs/specs/platform.md`: decision 10 replaced ("today" is the browser's date, sent as `X-Local-Date`), new decision 15 (which database dev and seed use), new commands (`npm run dev:offline`, `npm run build`, `npm start`, `npm run seed -- --confirm-postgres`), R23 allows Render's address, new R30 and D16 (deploying to Render), and the settings, libraries and code layout.
   - `docs/specs/look.md`: the dark mode toggle becomes R24 Theme (Light, Dark or System, in the user menu), and the top bar gains the search box and the user menu.
@@ -147,8 +147,7 @@ Tests: 151 backend, 258 frontend unit and 45 end-to-end.
   - Smaller edits to deals, activities, tables and record pages, dashboard and sample data for who added each record, and `docs/spec.md`'s summary and index.
   - `docs/TECH_STACK.md`: Supabase for the database and sign-in, the three settings, deploying to Render, the new commands, and tests that never reach Supabase.
   - Agreed with the user: three new dependencies, which the plan must make the case for (`@supabase/supabase-js`, `psycopg[binary]`, `pyjwt[crypto]`); the Supabase project must use asymmetric JWT signing keys; search with accented letters on Postgres is checked by hand, because the tests run on SQLite only; light stays the default theme; rows already in a database are credited to "Sample data".
-  - Still open for the plan: whether Render's Python runtime has Node 24 or later for the frontend build (otherwise a Dockerfile), and whether Render's health check passes the host-name check (R23). `.claude/agents/ui-check.md` will need to sign in through `npm run dev:offline` once that exists.
-- **Plan for the multi-user change (branch `multi-user`)**: `docs/changes/multi-user/plan.md` lists the files that change, grouped into seven parts (A to G) plus the lead's docs, so that no two parts edit the same file. The work runs in three phases: sign-in and the database, then search, then the user menu. The plan also lists the risks, the unit and end-to-end tests, and the checks by hand. Both Render questions above are now checks on the first deploy, with fallbacks (risk 11). Not built yet; no code changed.
+- **Plan for the multi-user change (branch `multi-user`)**: `docs/changes/multi-user/plan.md` lists the files that change, grouped into seven parts (A to G) plus the lead's docs, so that no two parts edit the same file. The work runs in three phases: sign-in and the database, then search, then the user menu. The plan also lists the risks, the unit and end-to-end tests, and the checks by hand. Whether Render's Python runtime has Node 24 or later and uv, and whether its health check passes the host-name check (R23), are checks on the first deploy, with fallbacks (risk 11). No code changed.
 - **Multi-user built (branch `multi-user`)**: all three phases of the plan.
   - Phase 1, sign-in and the database: Supabase Auth sign-in (`backend/app/auth.py`, `frontend/src/lib/auth.ts`, the sign-in screen), every API route needing a signed-in user, a `users` table and who added and last changed each record (migration 0002 credits existing rows to "Sample data"), "today" from the browser's `X-Local-Date`, `DATABASE_URL` for SQLite or Supabase's Postgres, FastAPI serving the built frontend, `npm run dev:offline` with the stand-in for Supabase Auth (`e2e/fake-auth.ts`), `scripts/run.mjs`, `.env.example` and `render.yaml`.
   - Phase 2, search: `GET /api/search` and the search box in the top bar, with `/` to reach it and the arrow keys, Enter and Escape in its results.
@@ -249,6 +248,30 @@ reviewer (nits):
 - [x] Follows STANDARDS.md: the dark-mode findings weren't labeled by pass. *Fixed:* each one has its pass.
 - [x] `docs/IMPROVE.md` mentioned "the session logs" without saying where they are. *Fixed:* it names the folder and the `grep` that finds the Stop hook's failures.
 - [x] AGENTS.md called docs drift "the most repeated review finding", which `docs/STATUS.md` supports only loosely. *Fixed:* it now says docs drift has come up in every review so far.
+
+## Review findings (branch `multi-user` against `main`, using `docs/REVIEW.md`)
+
+One Important finding and four nits (style was skipped). All are fixed, and `npm run check` passes.
+
+Important:
+
+- [x] Security, described by the spec: the backend accepts every account in the Supabase project, so it relies on sign-ups being off, but only the course instructions said to turn them off. STATUS.md's "Before you start", R25 and D14 said only "there's no sign-up page", which is true of the UI alone. The publishable key is in the page, so with sign-ups on, anyone could make an account through Supabase's API and get full access. *Fixed in the docs:* turning sign-ups off is a required step in "Before you start", R25 and D14.
+
+Nits:
+
+- [x] Security, bugs: a request without a good token opened a database connection before it was refused, so a database outage gave signed-out requests 500 rather than 401, and a flood of bad tokens used pooled connections. *Fixed:* `signed_in_user` checks the token with no database, and `current_user` builds on it. Tests in `test_auth.py`. The reviewer also said a token naming a made-up key made the backend read Supabase's keys every time. That was wrong: PyJWT 2.15 already waits 30 seconds between such reads. The setting is now explicit, tested, and in D14.
+- [x] Described by the spec: signing out ends every session of that user, but R27 said only that it "ends the session". The plan's "As built" recorded it; the spec didn't. *Fixed in the spec:* R27.
+- [x] Bugs: a bad `X-Local-Date` got 422 before the token check, so a signed-out request could get 422 rather than 401 (R27). *Fixed:* the middleware marks the date and `local_date_is_valid` refuses it after the token check. Test in `test_local_date.py`.
+- [x] Bugs: `npm run build` without `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` built a page that showed nothing. *Fixed:* `vite.config.ts` stops the build with a message naming what's missing.
+
+What else went wrong on this change (for `docs/IMPROVE.md`):
+
+- The Stop hook failed twice because a test run was still going: the agent started `npm run check` in the background and ended its turn, and the hook's `check:quick` then wrote the same coverage files (Vitest's coverage folder lock, then pytest-cov's `.coverage`). *Fixed by a tool:* the hook writes its coverage files to a temporary folder of its own. Checked by running the hook alongside a backend and a frontend test run: all three passed.
+- The Stop hook caught four files Prettier hadn't formatted (`SearchBox.tsx`, its test, `global.css`, `search.css`). Fixed straight away.
+- The `ui-check` agent found two layout bugs in the top bar and the search results, and a check of the live Supabase database found row-level security off on every table. Both are fixed (see Done).
+- Python's `write_text` on Windows wrote CRLF line endings into two backend files while fixing the review. Caught in the diff and put back to LF.
+- The hook that guards `.env` blocked a shell command whose text named `.env` (an error message in `vite.config.ts`). AGENTS.md already says to use the file tools for that.
+- The person added `region: frankfurt` to `render.yaml` and chose not to add it to D16 in `docs/specs/platform.md`, so D16 doesn't mention the region.
 
 ## Checks by hand
 

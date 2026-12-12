@@ -62,6 +62,8 @@ export default defineConfig(({ command, mode }) => {
       css: { include: [/\.css\?raw$/] },
       coverage: {
         provider: "v8",
+        // The Stop hook passes its own folder, so it can run while another test run is going.
+        reportsDirectory: process.env.ACCOUNTABLE_COVERAGE_DIR ?? "./coverage",
         include: ["src/**/*.{ts,tsx}"],
         // main.tsx only mounts the app; schema.d.ts is generated types; src/test holds test helpers.
         exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/main.tsx", "src/api/schema.d.ts"],
