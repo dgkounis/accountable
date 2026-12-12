@@ -1,6 +1,7 @@
 """The token check on every API route, and the user it gives (D14, R25, R27, decision 14)."""
 
 import re
+import time
 from datetime import timedelta
 
 import jwt
@@ -177,3 +178,42 @@ def test_d14_without_supabase_url_sign_in_isnt_set_up(db_url, monkeypatch):
         response = client.get("/api/meta", headers=bearer(make_token()))
     assert response.status_code == 503
     assert "SUPABASE_URL" in response.json()["detail"]
+
+
+class _NoDatabase:
+    """Stands in for the engine and fails the test if a request opens a connection."""
+
+    def begin(self):
+        raise AssertionError("a request without a good token opened a database connection")
+
+
+@pytest.mark.parametrize("headers", [{}, bearer("not-a-token")])
+def test_d14_a_refused_token_never_opens_a_database_connection(anon_client, headers):
+    real_engine = anon_client.app.state.engine
+    anon_client.app.state.engine = _NoDatabase()
+    try:
+        assert anon_client.get("/api/meta", headers=headers).status_code == 401
+    finally:
+        anon_client.app.state.engine = real_engine
+
+
+def test_d14_tokens_naming_unknown_keys_read_the_keys_again_at_most_every_30_seconds(
+    db_url, monkeypatch
+):
+    keys = SupabaseSigningKeys(SUPABASE_URL)
+    reads = []
+
+    def fetch_data():
+        reads.append(1)
+        keys._client._last_successful_fetch = time.monotonic()
+        return {"keys": [_published(SIGNING_KEY, KEY_ID)]}
+
+    monkeypatch.setattr(keys._client, "fetch_data", fetch_data)
+    app = make_app(db_url, keys, load_sample_data=False)
+    with TestClient(app, base_url=LOCAL_URL) as client:
+        assert client.get("/api/meta", headers=bearer(make_token())).status_code == 200
+        assert len(reads) == 1
+        for kid in ("made-up-1", "made-up-2", "made-up-3"):
+            response = client.get("/api/meta", headers=bearer(make_token(kid=kid)))
+            assert response.status_code == 401
+        assert len(reads) == 1

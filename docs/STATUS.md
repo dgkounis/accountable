@@ -17,6 +17,7 @@ For `npm run dev`, a Supabase project (not needed for `npm run dev:offline` or t
 
 - Under Authentication, JWT signing keys must be asymmetric (ECC P-256 or RSA), the default for new projects. The backend checks tokens against the project's public keys and accepts only ES256 and RS256.
 - Under Authentication, Users, add each person with an email, a password and a "Display name" (in the user's metadata, `display_name`). With no display name, their email is shown instead. There's no sign-up page.
+- Under Authentication, Sign In / Providers, turn off "Allow new users to sign up" and save. This one is required: the publishable key is in the page, so with sign-ups on, anyone could make an account through Supabase's API, and the backend accepts every account in the project (D14).
 - Copy `.env.example` to `.env` and fill in the three settings: `DATABASE_URL` (the session pooler connection string), `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. `.env` is git-ignored.
 
 ## Install
@@ -155,9 +156,10 @@ Tests: 151 backend, 258 frontend unit and 45 end-to-end.
   - Differences from the plan are listed under "As built" at the end of `docs/changes/multi-user/plan.md`.
   - Row-level security: migration 0003 turns it on for every table on Postgres, with no policies, and `test_migrations.py` checks every table the migrations create gets it (D1). Not yet applied to the live database (see "Checks by hand").
   - Fixed after the `ui-check` run: the top bar tightens and narrows the search box to 220 px below 1360 px, shows only icons below 1280 px and hides the wordmark below 1024 px, so nothing overlaps; the search results are right-aligned under the box and never wider than the window; the search box has no spell check. `e2e/layout.spec.ts` checks all three.
+  - Fixed after the `reviewer` run: turning off sign-ups in Supabase is now a required step in "Before you start", R25 and D14; a request without a good token is refused before a database connection opens, and tokens naming made-up keys read Supabase's keys again at most every 30 seconds; a bad `X-Local-Date` gets 422 only after the token check, so signed out it's 401; `npm run build` stops with a message when `SUPABASE_URL` or `SUPABASE_PUBLISHABLE_KEY` is missing; R27 says signing out ends the user's sessions in every browser.
   - Small points from that run, left as they are: the Deals and Contacts table search placeholders are cut off (as on `main`), the sign-in panel moves up a little when its error appears, the user menu stays open after choosing a theme (so the change shows), and faint seams between table cells in dark mode, which look like sub-pixel rendering.
 
-Tests: 230 backend, 317 frontend unit and 65 end-to-end (including the sign-in setup), all passing in `npm run check`. Unit coverage: backend 92%, frontend 96% of statements and 93% of branches. Every unit test runs in under a second (slowest: 0.38 s backend, 0.82 s frontend).
+Tests: 234 backend, 317 frontend unit and 65 end-to-end (including the sign-in setup), all passing in `npm run check`. Unit coverage: backend 92%, frontend 96% of statements and 93% of branches. Every unit test runs in under a second (slowest: 0.38 s backend, 0.82 s frontend).
 
 ## Known bugs
 

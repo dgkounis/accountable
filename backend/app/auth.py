@@ -20,6 +20,9 @@ ALGORITHMS = ["ES256", "RS256"]
 AUDIENCE = "authenticated"
 LEEWAY_SECONDS = 5  # for clocks that drift a little
 KEYS_TIMEOUT_SECONDS = 10
+# A token naming a key we don't have reads the keys again, but at most this often, so tokens
+# with made-up key ids can't make the backend call Supabase on every request.
+KEYS_REFRESH_COOLDOWN_SECONDS = 30
 
 SIGN_IN = "Sign in to continue"
 KEYS_UNAVAILABLE = "Couldn't check your sign-in right now. Try again in a moment."
@@ -46,12 +49,15 @@ class SigningKeys(Protocol):
 class SupabaseSigningKeys:
     """Supabase's public signing keys, read the first time they're needed and kept in memory.
 
-    PyJWT's client reads them again when a token names a key it doesn't have.
+    PyJWT's client reads them again when a token names a key it doesn't have, at most once
+    every KEYS_REFRESH_COOLDOWN_SECONDS.
     """
 
     def __init__(self, supabase_url: str) -> None:
         self._client = jwt.PyJWKClient(
-            f"{supabase_url}/auth/v1/.well-known/jwks.json", timeout=KEYS_TIMEOUT_SECONDS
+            f"{supabase_url}/auth/v1/.well-known/jwks.json",
+            timeout=KEYS_TIMEOUT_SECONDS,
+            cooldown_duration=KEYS_REFRESH_COOLDOWN_SECONDS,
         )
 
     def key_for(self, token: str) -> Any:
@@ -138,10 +144,15 @@ def _insert_if_missing(conn: Connection, user: User) -> None:
     )
 
 
-def current_user(request: Request, conn: Conn) -> User:
-    """FastAPI dependency: the signed-in user, from a valid token, or 401."""
+def signed_in_user(request: Request) -> User:
+    """FastAPI dependency: the user from a valid token, or 401. It needs no database
+    connection, so a request without a good token never opens one."""
     check: TokenCheck = request.app.state.token_check
-    user = user_from_claims(check.claims(_bearer_token(request)))
+    return user_from_claims(check.claims(_bearer_token(request)))
+
+
+def current_user(user: Annotated[User, Depends(signed_in_user)], conn: Conn) -> User:
+    """FastAPI dependency: the signed-in user, with their `users` row up to date."""
     remember_user(conn, user)
     return user
 

@@ -23,14 +23,25 @@ function browserSettings(): Record<string, string> {
   );
 }
 
+/** A build without them gives a page that can't start, so the build stops and says why. */
+function requireBrowserSettings(settings: Record<string, string>) {
+  const missing = BROWSER_SETTINGS.filter((name) => !settings[name]);
+  if (missing.length) {
+    throw new Error(
+      `The build needs ${missing.join(" and ")}, in the environment or in .env (see .env.example).`,
+    );
+  }
+}
+
 /** Unit tests read no .env and never reach Supabase: the auth module is stubbed (risk 2). */
 const TEST_SETTINGS = {
   SUPABASE_URL: "http://supabase.test",
   SUPABASE_PUBLISHABLE_KEY: "test-publishable-key",
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const settings = mode === "test" ? TEST_SETTINGS : browserSettings();
+  if (command === "build") requireBrowserSettings(settings);
   return {
     plugins: [react()],
     define: {

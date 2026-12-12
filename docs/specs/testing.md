@@ -24,12 +24,12 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
   - migrations building an empty database, and adding the author columns to a database that already has data (decision 14), and the saved OpenAPI description matching the backend
   - every table having row-level security on Postgres, checked from the SQL the migrations would run there, without connecting to a database (D1)
   - data surviving a restart, the sample data, and the Host check (R23)
-  - the token check (D14): every API route refusing with no token, an expired token, a token signed with another key, a token signed with HS256, and a wrong audience or issuer, and accepting a good one; a token naming a new key reading the keys again, once; keys that can't be read giving 503
+  - the token check (D14): every API route refusing with no token, an expired token, a token signed with another key, a token signed with HS256, and a wrong audience or issuer, and accepting a good one; a token naming a new key reading the keys again, once, and tokens naming made-up keys not reading them again within 30 seconds; keys that can't be read giving 503; a refused token never opening a database connection
   - the user always taken from the token: a `created_by` or `by` sent in a request is ignored, and the `users` row is written when it's new or its name changes, and not otherwise
   - who added and last changed each organization, contact, deal and activity, and who made each stage change (R26)
   - names: the display name, or the email when there's none (decision 14)
   - search (D15): part of a name in any case, letters with accents, `%`, `_` and `\` matching themselves, the limit of 6, sorting by name, spaces trimmed, and an empty `q`; on SQLite, `lower` changing letters with accents
-  - "today" from `X-Local-Date`: late deals, follow-ups, the dashboard and the close date on Won following it, no header falling back to the server's date, and a bad date refused (decision 10)
+  - "today" from `X-Local-Date`: late deals, follow-ups, the dashboard and the close date on Won following it, no header falling back to the server's date, and a bad date refused, but with 401 when signed out (decision 10)
   - the database URL: the SQLite default, turning a Supabase URL into the psycopg form, and `seed` refusing a Postgres URL without `--confirm-postgres`, without connecting to it (decision 15)
   - serving the built frontend: a file, `index.html` for an app path, and a JSON 404 for an unknown `/api` path (D16)
 

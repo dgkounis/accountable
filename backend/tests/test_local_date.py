@@ -62,3 +62,8 @@ def test_decision_10_a_bad_date_or_one_more_than_a_day_away_is_refused(client, v
 def test_decision_10_a_date_a_day_either_side_is_accepted(client):
     for headers in (YESTERDAY, TOMORROW):
         assert client.get("/api/meta", headers=headers).status_code == 200
+
+
+def test_decision_10_signed_out_a_bad_date_still_gets_401(anon_client):
+    response = anon_client.get("/api/meta", headers={"X-Local-Date": "tomorrow"})
+    assert response.status_code == 401

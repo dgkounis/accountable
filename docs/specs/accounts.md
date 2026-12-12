@@ -10,7 +10,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 
 ### Records
 
-**R25 User**: a person who can sign in. People are added, changed and removed in Supabase's dashboard, never in Accountable, and there's no sign-up page. Accountable keeps its own copy of each person who has signed in: `id` (their Supabase user id), `name` (decision 14) and `email`, brought up to date from their sign-in token. One more user, "Sample data", is the author of the sample data (decision 14). A person removed in Supabase can no longer sign in, but their name stays on what they added.
+**R25 User**: a person who can sign in. People are added, changed and removed in Supabase's dashboard, never in Accountable. There's no sign-up page, and sign-ups are turned off in the Supabase project (D14). Accountable keeps its own copy of each person who has signed in: `id` (their Supabase user id), `name` (decision 14) and `email`, brought up to date from their sign-in token. One more user, "Sample data", is the author of the sample data (decision 14). A person removed in Supabase can no longer sign in, but their name stays on what they added.
 
 ### Business rules
 
@@ -26,7 +26,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 - Signing in takes an email and a password, checked by Supabase Auth. A wrong email or password says so, without saying which was wrong.
 - Signed out, every API route refuses (401). Signed in, everything works as it did before sign-in was added.
 - The session lasts through a refresh and a restart, in that browser, until the user signs out. If the session ends or the backend refuses the token, the sign-in screen comes back, at the same URL.
-- Signing out (R28) ends the session, clears every record the page was holding, and shows the sign-in screen.
+- Signing out (R28) ends the user's session in every browser and on every device where they're signed in, as Supabase does by default, clears every record the page was holding, and shows the sign-in screen. If Supabase can't be reached, it ends the session in this browser only.
 
 **R28 User menu**:
 - A button on the right of the top bar shows the signed-in user's initials (decision 14) and opens the menu.
@@ -55,10 +55,10 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 ### D14 Tokens and the current user
 
 - The frontend signs in through `@supabase/supabase-js` with Supabase Auth's email and password sign-in. The browser holds only the publishable key, never a secret. supabase-js keeps the session in `localStorage` and refreshes the access token before it runs out.
-- The frontend reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the environment (or `.env`) when Vite runs or builds. No API route serves them, because every API route needs a signed-in user.
+- The frontend reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the environment (or `.env`) when Vite runs or builds. No API route serves them, because every API route needs a signed-in user. A build without either one stops with an error naming what's missing, rather than giving a page that can't start.
 - Every request to `/api` carries `Authorization: Bearer <access token>`. A 401 from the backend shows the sign-in screen (R27).
-- The backend checks the token on every request, in one FastAPI dependency (`backend/app/auth.py`) that every router uses:
-  - its signature, against Supabase's public signing keys, read from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` the first time they're needed, kept in memory, and read again when a token names a key it doesn't have
+- The backend checks the token on every request, in FastAPI dependencies (`backend/app/auth.py`) that every router uses. The token is checked before a database connection is opened, so a request without a good one never uses a connection:
+  - its signature, against Supabase's public signing keys, read from `<SUPABASE_URL>/auth/v1/.well-known/jwks.json` the first time they're needed, kept in memory, and read again when a token names a key it doesn't have, at most once every 30 seconds
   - that it hasn't expired, that its audience is `authenticated` and that its issuer is `<SUPABASE_URL>/auth/v1`
   - Anything missing or wrong gets 401 `{"detail": "Sign in to continue"}`.
   - Only ES256 and RS256 are accepted, with 5 seconds' leeway on expiry for clock drift.
@@ -66,4 +66,5 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
 - The user is the token's `sub`. Their name is `user_metadata.display_name`, or `email` when that's empty (decision 14). The backend writes the `users` row (D2) when it's new or when the name or email in the token has changed, and doesn't write otherwise.
 - `GET /api/me` returns `{id, name, email}`, which the user menu shows.
 - The project's Supabase JWT signing keys must be asymmetric (Supabase's "JWT signing keys"), so the backend needs no secret to check a token.
+- The project must have sign-ups turned off (Authentication, Sign In / Providers, "Allow new users to sign up"). The backend accepts any token the project signs and keeps no list of its own of who may sign in, since Supabase's users are that list (R25). The publishable key is in the page, so with sign-ups on, anyone could make an account through Supabase's API and get full access.
 - The tests sign in through a stand-in for Supabase Auth and never reach Supabase (decision 16, D12).
