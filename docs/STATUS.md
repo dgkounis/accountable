@@ -153,10 +153,11 @@ Tests: 151 backend, 258 frontend unit and 45 end-to-end.
   - Phase 2, search: `GET /api/search` and the search box in the top bar, with `/` to reach it and the arrow keys, Enter and Escape in its results.
   - Phase 3, the user menu: initials, name and email, Light, Dark or System (System follows the device as it changes), and Sign out. The dark mode button is gone.
   - Differences from the plan are listed under "As built" at the end of `docs/changes/multi-user/plan.md`.
+  - Row-level security: migration 0003 turns it on for every table on Postgres, with no policies, and `test_migrations.py` checks every table the migrations create gets it (D1). Not yet applied to the live database (see "Checks by hand").
   - Fixed after the `ui-check` run: the top bar tightens and narrows the search box to 220 px below 1360 px, shows only icons below 1280 px and hides the wordmark below 1024 px, so nothing overlaps; the search results are right-aligned under the box and never wider than the window; the search box has no spell check. `e2e/layout.spec.ts` checks all three.
   - Small points from that run, left as they are: the Deals and Contacts table search placeholders are cut off (as on `main`), the sign-in panel moves up a little when its error appears, the user menu stays open after choosing a theme (so the change shows), and faint seams between table cells in dark mode, which look like sub-pixel rendering.
 
-Tests: 228 backend, 317 frontend unit and 65 end-to-end (including the sign-in setup), all passing in `npm run check`. Unit coverage: backend 91%, frontend 96% of statements and 93% of branches. Every unit test runs in under a second (slowest: 0.38 s backend, 0.82 s frontend).
+Tests: 230 backend, 317 frontend unit and 65 end-to-end (including the sign-in setup), all passing in `npm run check`. Unit coverage: backend 92%, frontend 96% of statements and 93% of branches. Every unit test runs in under a second (slowest: 0.38 s backend, 0.82 s frontend).
 
 ## Known bugs
 
@@ -285,6 +286,8 @@ From Proof in `docs/changes/multi-user/plan.md`. Most of these need a real Supab
 - [ ] Deploy to Render: the build finds Node and uv, the health check passes the host check, signing in works at the onrender.com address, and the first request after it sleeps still works
 - [x] The `ui-check` agent, signed in through `npm run dev:offline`, on every page in light and dark, plus the sign-in screen, the search panel and the user menu. It found two layout bugs, both fixed (see Done): the search box covered the section tabs between 1024 and about 1300 px, and the search results ran off the window below about 1150 px. Everything else was on-brand and matched the spec.
 - [x] `npm run load:many` signs in at the stand-in and adds records (checked on a scratch database)
+- [ ] Row-level security on the live Supabase database. Checked through the Supabase MCP server on 7 December: the 7 tables had it off, though the Data API's roles (`anon`, `authenticated`) had no privileges on any of them, so nothing was reachable with the publishable key. Migration 0003 turns it on; the MCP server is read-only, so it couldn't apply it. It runs by itself the next time the backend starts against Supabase (`npm run dev` or the Render deploy). Then check: the table list in the dashboard (or the MCP server's `list_tables`) shows row-level security on for all 7, and `alembic_version` reads `0003`.
+- [ ] Leaked password protection in Supabase Auth, the one warning from the security advisors: turn it on in the dashboard under Authentication (it refuses passwords found in known breaches, through HaveIBeenPwned). Supabase offers it on paid plans only, and the MCP server can't change Auth settings.
 
 ## Notes
 

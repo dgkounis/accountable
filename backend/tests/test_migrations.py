@@ -1,5 +1,8 @@
 """Migrations build exactly the tables in db.py, and keep the data already there (R20, D1)."""
 
+import io
+import re
+
 import pytest
 import sqlalchemy as sa
 from alembic import command
@@ -189,3 +192,31 @@ def test_d2_upgrading_a_database_with_data_credits_every_row_to_sample_data(tmp_
             assert conn.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
     finally:
         eng.dispose()
+
+
+def _postgres_migration_sql(monkeypatch) -> str:
+    """Every migration as the SQL it would run on Postgres, without connecting to one."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://nobody@postgres.invalid/accountable")
+    cfg = Config(output_buffer=io.StringIO())
+    cfg.set_main_option("script_location", str(MIGRATIONS_DIR))
+    command.upgrade(cfg, "head", sql=True)
+    buffer = cfg.output_buffer
+    assert isinstance(buffer, io.StringIO)
+    return buffer.getvalue()
+
+
+def test_d1_every_table_has_row_level_security_on_postgres(monkeypatch):
+    # With no policies, Supabase's Data API roles can't touch a table even if they're granted
+    # access to it later; the backend owns the tables, so it isn't affected (D1)
+    sql = _postgres_migration_sql(monkeypatch)
+    created = set(re.findall(r"CREATE TABLE (\w+)", sql))
+    secured = set(re.findall(r"ALTER TABLE (\w+) ENABLE ROW LEVEL SECURITY", sql))
+    assert created >= set(metadata.tables) | {"alembic_version"}
+    assert created - secured == set(), "a migration creates a table without row-level security"
+
+
+def test_d1_row_level_security_is_left_out_on_sqlite(engine):
+    # SQLite has no row-level security; the migration that adds it does nothing there
+    with engine.connect() as conn:
+        version = conn.execute(sa.text("select version_num from alembic_version")).scalar_one()
+    assert version == "0003"

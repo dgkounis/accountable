@@ -66,7 +66,9 @@ def _add_author_columns(table_name: str, columns: tuple[str, ...]) -> None:
     with op.batch_alter_table(table_name, schema=None) as batch_op:
         for column in columns:
             batch_op.add_column(sa.Column(column, sa.String(length=USER_ID_LENGTH), nullable=True))
-    table = sa.table(table_name, *(sa.column(column) for column in columns))
+    table = sa.table(
+        table_name, *(sa.column(column, sa.String(USER_ID_LENGTH)) for column in columns)
+    )
     op.execute(sa.update(table).values({column: SAMPLE_DATA_USER_ID for column in columns}))
     with op.batch_alter_table(table_name, schema=None) as batch_op:
         for column in columns:

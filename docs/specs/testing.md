@@ -22,6 +22,7 @@ Part of the spec for Accountable. Read `docs/spec.md` first: it summarizes the w
   - funnel figures for a known set of deals
   - position renumbering after moves within a column and between columns
   - migrations building an empty database, and adding the author columns to a database that already has data (decision 14), and the saved OpenAPI description matching the backend
+  - every table having row-level security on Postgres, checked from the SQL the migrations would run there, without connecting to a database (D1)
   - data surviving a restart, the sample data, and the Host check (R23)
   - the token check (D14): every API route refusing with no token, an expired token, a token signed with another key, a token signed with HS256, and a wrong audience or issuer, and accepting a good one; a token naming a new key reading the keys again, once; keys that can't be read giving 503
   - the user always taken from the token: a `created_by` or `by` sent in a request is ignored, and the `users` row is written when it's new or its name changes, and not otherwise

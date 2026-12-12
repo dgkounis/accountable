@@ -178,20 +178,23 @@ test.describe("the top bar at any width (D5, D15)", () => {
     await open(page, "/");
     for (const width of TOP_BAR_WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
-      const bar = await measureTopBar(page);
       const at = `at ${width} px`;
-      expect(bar.tabsCutOff, `${at}: the tabs are cut off`).toBe(false);
-      expect(
-        bar.lastTab.right,
-        `${at}: the last tab runs under the search box`,
-      ).toBeLessThanOrEqual(bar.search.left);
-      expect(bar.search.right, `${at}: the search box runs under New deal`).toBeLessThanOrEqual(
-        bar.newDeal.left,
-      );
-      expect(bar.newDeal.right, `${at}: New deal runs under the menu`).toBeLessThanOrEqual(
-        bar.menu.left,
-      );
-      await expectFitsWindow(page, `the dashboard ${at}`);
+      // The charts follow the window a frame later, so wait for the layout to settle
+      await expect(async () => {
+        const bar = await measureTopBar(page);
+        expect(bar.tabsCutOff, `${at}: the tabs are cut off`).toBe(false);
+        expect(
+          bar.lastTab.right,
+          `${at}: the last tab runs under the search box`,
+        ).toBeLessThanOrEqual(bar.search.left);
+        expect(bar.search.right, `${at}: the search box runs under New deal`).toBeLessThanOrEqual(
+          bar.newDeal.left,
+        );
+        expect(bar.newDeal.right, `${at}: New deal runs under the menu`).toBeLessThanOrEqual(
+          bar.menu.left,
+        );
+        await expectFitsWindow(page, `the dashboard ${at}`);
+      }).toPass({ timeout: 3_000 });
     }
   });
 
@@ -210,17 +213,19 @@ test.describe("the top bar at any width (D5, D15)", () => {
       await page.setViewportSize({ width, height: 900 });
       await box.fill("an");
       await expect(panel.getByRole("option").first()).toBeVisible();
-      const r = (await panel.boundingBox())!;
-      expect(r.x, `at ${width} px: the panel starts off the window`).toBeGreaterThanOrEqual(0);
-      expect(r.x + r.width, `at ${width} px: the panel runs off the window`).toBeLessThanOrEqual(
-        width,
-      );
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        ),
-        `at ${width} px: the page scrolls sideways`,
-      ).toBe(false);
+      await expect(async () => {
+        const r = (await panel.boundingBox())!;
+        expect(r.x, `at ${width} px: the panel starts off the window`).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.width, `at ${width} px: the panel runs off the window`).toBeLessThanOrEqual(
+          width,
+        );
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          ),
+          `at ${width} px: the page scrolls sideways`,
+        ).toBe(false);
+      }).toPass({ timeout: 3_000 });
       await box.fill("");
     }
   });
